@@ -11,7 +11,7 @@ Punto de entrada para retomar la prueba de **Practicante de desarrollo de softwa
 | Sprint | Documento | Estimación | Estado inicial |
 | --- | --- | ---: | --- |
 | 1 | [Descubrimiento y planificación](01-planificacion.md) | 45 min | Plan inicial revisado; resumen provisional |
-| 2 | [Arquitectura y modelo relacional](02-arquitectura.md) | 90 min | Planificado |
+| 2 | [Arquitectura y modelo relacional](02-arquitectura.md) | 90 min | Esqueleto y migración verificados |
 | 3 | [Acceso y sesión persistente](03-acceso.md) | 90 min | Planificado |
 | 4 | [Directorio de contactos](04-directorio.md) | 3 h | Planificado |
 | 5 | [Fotografías privadas](05-fotografias.md) | 90 min | Planificado |
