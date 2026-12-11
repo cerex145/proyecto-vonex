@@ -4,6 +4,12 @@
 
 **Backlog.** P09. Revisión de R1–R7.
 
+## Reparto de trabajo
+
+- **Copilot:** revisar requisitos contra evidencia, README, matriz de resultados y lista de sustentación; distinguir con claridad lo probado por agentes y lo que revisó la persona responsable.
+- **Codex:** ejecutar instalación limpia y pruebas, corregir defectos dentro del sprint y preparar/inspeccionar el ZIP sin bases, secretos ni artefactos.
+- **la persona responsable:** realizar la revisión humana final, decidir qué publicar y enviar personalmente el formulario.
+
 ## Tareas
 
 1. Instalar y migrar desde una copia limpia. Crear una cuenta utilizando el README y probar los flujos completos.

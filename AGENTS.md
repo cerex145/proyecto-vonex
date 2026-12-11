@@ -9,7 +9,10 @@
 ## Colaboración
 
 - `sawfish` es el repositorio y árbol de trabajo compartido. No desarrolles el mismo proyecto en `ghostshark` ni en worktrees separados.
-- Coordina cambios en este árbol de forma secuencial: acuerda primero los contratos; Codex implementa dominio, persistencia, autenticación, manejadores y pruebas; el asistente revisa requisitos y arquitectura y trabaja UX/accesibilidad de las vistas Razor después.
+- Antes de trabajar, lee `README.md`, `sprints-hnc/00-plan-scrum.md` y el documento del sprint asignado. No empieces otro sprint sin que la persona responsable lo solicite.
+- Coordina cambios en este árbol de forma secuencial: acuerda primero los contratos; Codex implementa dominio, persistencia, autenticación, manejadores y pruebas; Copilot (analista) define criterios, revisa arquitectura y seguridad, y trabaja UX/accesibilidad de las vistas Razor cuando el sprint lo asigne.
+- No editen el mismo archivo a la vez. Codex termina el backend y comunica los contratos antes de que Copilot trabaje las vistas; integren y revisen los cambios antes del commit de cierre.
+- Los sprints 1 y 2 ya están completados por Copilot en los commits existentes. Codex no debe recrear esos incrementos; debe continuar desde el Sprint 3 cuando la persona responsable lo indique.
 - la persona responsable decide reglas de negocio, revisa personalmente los cambios y autoriza publicación y entrega.
 - No atribuyas a la persona responsable revisiones o pruebas que no haya realizado.
 

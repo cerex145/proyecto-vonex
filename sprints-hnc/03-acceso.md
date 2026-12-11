@@ -4,6 +4,12 @@
 
 **Backlog.** P03. Requisitos R3 y R4.
 
+## Reparto de trabajo
+
+- **Copilot:** revisar requisitos de acceso, proponer criterios de persistencia/cierre y revisar el diff y los casos negativos; no cambiar los manejadores de Identity mientras Codex los implementa.
+- **Codex:** dueño de la implementación: limitar registro público según el enunciado, aprovisionar usuario de prueba, configurar cookies y Data Protection, antifalsificación, bloqueo de páginas y pruebas de acceso/salida.
+- **la persona responsable:** decidir la política de expiración y aprobar el comportamiento esperado de sesión.
+
 ## Tareas
 
 1. Habilitar un comando o flujo documentado para crear el usuario de prueba sin almacenar credenciales en Git. Por defecto, no exponer registro público: las cuentas las provisiona una persona autorizada; cambiar esta decisión solo si el enunciado original lo exige.

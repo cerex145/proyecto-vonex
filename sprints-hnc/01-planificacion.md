@@ -6,6 +6,12 @@
 
 **Fuente provisional.** la persona responsable autorizó usar `00-contexto.md` como resumen de trabajo. El enunciado original no está incluido ni cotejado; si se obtiene, revisar diferencias antes de la entrega y actualizar el alcance sin afirmar que el Word ya fue verificado.
 
+## Reparto de trabajo
+
+- **Copilot:** preparó el resumen, la trazabilidad, el backlog y las instrucciones de agentes; dejó indicada la limitación del enunciado original.
+- **Codex:** no tiene tareas pendientes en este sprint; debe leer el plan y continuar desde el estado existente, sin volver a generar los documentos.
+- **la persona responsable:** aprobó usar el resumen como fuente provisional y conserva la aceptación final.
+
 ## Tareas
 
 1. Revisar `00-contexto.md` y su trazabilidad R1–R7. Tratar el resumen como provisional y dejar constancia de que el original no se cotejó.

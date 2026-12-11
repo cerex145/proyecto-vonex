@@ -16,6 +16,20 @@ la persona responsable prioriza el alcance, toma las decisiones de producto y ac
 
 Para evitar conflictos, acuerden primero el contrato de datos y los criterios de aceptación. Codex completa la lógica y los manejadores de página antes de que el asistente ajuste las vistas `.cshtml` y estilos; no trabajen simultáneamente sobre los mismos archivos. Cada incremento se revisa antes de integrarlo.
 
+### Reparto por sprint y estado
+
+| Sprint | Copilot | Codex | Estado |
+| --- | --- | --- | --- |
+| 1 · Planificación | Preparó el contexto, backlog, criterios y `AGENTS.md` | No tiene trabajo pendiente; leer el plan y no rehacerlo | Cerrado: `055bd8c` |
+| 2 · Arquitectura | Definió y revisó el esquema, scaffold y evidencia | No tiene trabajo pendiente; continuar desde el código existente | Cerrado: `5288412` |
+| 3 · Acceso | Criterios, revisión de seguridad y aceptación del flujo | Implementar Identity, altas autorizadas, cookies, antifalsificación y pruebas | Pendiente |
+| 4 · Directorio | Vistas Razor, UX y accesibilidad tras acordar contratos | Dominio, PageModels, CRUD, búsqueda, reglas de servidor y pruebas | Pendiente |
+| 5 · Fotografías | Formulario, estados de interfaz y revisión del flujo privado | Validación del archivo, almacenamiento, endpoint autorizado y pruebas | Pendiente |
+| 6 · Calidad y bitácora | Criterios de privacidad y vista de avisos/historial | Normalización, detección, escrituras transaccionales y pruebas | Pendiente |
+| 7 · Entrega | Revisión integral, README/evidencia y lista de aceptación humana | Reproducción limpia, correcciones y preparación del ZIP | Pendiente |
+
+la persona responsable aprueba decisiones y resultados en todos los sprints. El reparto no autoriza a Codex a publicar o enviar la entrega.
+
 ## Backlog priorizado
 
 | Prioridad | Historia | Aceptación resumida | Sprint |

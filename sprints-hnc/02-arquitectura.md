@@ -4,6 +4,12 @@
 
 **Backlog.** P02. Requisitos R2, R4 y R5.
 
+## Reparto de trabajo
+
+- **Copilot:** definió el modelo, las restricciones y la decisión de stack; implementó el scaffold y dejó evidencia de build/migración en el commit `5288412`.
+- **Codex:** este sprint está cerrado; no recrear el scaffold ni las migraciones. Leer el esquema existente y usarlo como base para el Sprint 3.
+- **la persona responsable:** aprobó la fuente resumida de forma provisional; la decisión final de alcance sigue suya.
+
 ## Tareas
 
 1. Validar ASP.NET Core 10, Razor Pages, EF Core, Identity y SQLite. Justificar por qué encajan con C#, una sola aplicación y una instalación reproducible. Explicar cuándo otra base relacional tendría sentido.

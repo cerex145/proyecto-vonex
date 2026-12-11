@@ -4,6 +4,12 @@
 
 **Backlog.** P05. Requisitos R1 y R4.
 
+## Reparto de trabajo
+
+- **Copilot:** definir y revisar el flujo del formulario, mensajes de error, accesibilidad y estados de imagen; comprobar que la vista no exponga rutas privadas.
+- **Codex:** implementar validación por contenido/decodificación, límites, persistencia BLOB, reemplazo consistente y endpoint autenticado con pruebas de acceso y archivos negativos.
+- **la persona responsable:** aprobar límite y tipos admitidos si el enunciado original no los especifica.
+
 ## Tareas
 
 1. Exigir una foto en el alta. Permitir conservar la foto existente o reemplazarla al editar.

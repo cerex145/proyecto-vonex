@@ -4,6 +4,12 @@
 
 **Backlog.** P07 y P08. Requisito R7 y refuerzo de R2 y R4.
 
+## Reparto de trabajo
+
+- **Copilot:** revisar que eventos y avisos no filtren PII; definir criterios y ajustar la vista privada de coincidencias e historial.
+- **Codex:** implementar normalización, detección de medios compartidos, exclusión de autocoincidencias, unicidad de DNI, auditoría transaccional y pruebas.
+- **la persona responsable:** aceptar los campos exactos de auditoría y validar que la mejora aporte valor a la sustentación.
+
 ## Tareas
 
 1. Consultar teléfonos y correos normalizados de otras fichas. Mostrar un aviso por medio compartido, conservando el guardado para casos legítimos.
