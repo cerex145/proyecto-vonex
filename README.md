@@ -27,6 +27,14 @@ La base de desarrollo `app.db` se crea localmente y está excluida de Git. No gu
 - El plan, criterios y decisiones por sprint están en [`sprints-hnc`](sprints-hnc/README.md).
 - El Word original del ejercicio no está versionado; el resumen de `sprints-hnc/00-contexto.md` se usa provisionalmente.
 
+## Skills para agentes
+
+Las skills compartidas de Codex y GitHub Copilot están en `.agents/skills`. Consulta `AGENTS.md` para saber cuándo aplicarlas. Para actualizar las skills ya instaladas:
+
+```text
+npx skills update --project --yes
+```
+
 ## Colaboración
 
 Copilot y Codex trabajan en este mismo repositorio y árbol compartido, por turnos y según el reparto de cada sprint. Sprints 1 y 2 ya están cerrados; el siguiente pendiente es el Sprint 3. Lee `AGENTS.md` y el documento de ese sprint antes de modificar archivos. la persona responsable aprueba las decisiones, revisa personalmente y autoriza cualquier publicación o envío.
