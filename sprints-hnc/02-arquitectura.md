@@ -31,7 +31,7 @@ La ficha tiene un identificador interno y un DNI único. Las claves foráneas de
 - **Auditoría:** guarda usuario, acción, hora UTC y un identificador de contacto sin clave foránea a la ficha, para que sobreviva a su baja. La FK del usuario restringe borrar cuentas con eventos. Los valores personales no se duplican en el evento.
 - **Sesión:** no hay tabla de sesión. Una cookie persistente no equivale a una sesión revocable en servidor; el Sprint 3 debe decidir expiración y persistencia de claves de Data Protection.
 
-Razor Pages, EF Core e Identity mantienen UI, lógica y persistencia dentro de un monolito que aprovecha la experiencia de la persona responsable con C#. SQLite facilita una base reproducible para esta prueba; si se necesitara concurrencia multiusuario o despliegue distribuido, se evaluaría PostgreSQL. El resumen del enunciado se usa como fuente provisional por decisión de la persona responsable; el original no se ha cotejado.
+Razor Pages, EF Core e Identity mantienen UI, lógica y persistencia dentro de un monolito sencillo de instalar y sustentar. SQLite facilita una base reproducible para esta prueba; si se necesitara concurrencia multiusuario o despliegue distribuido, se evaluaría PostgreSQL. El resumen del enunciado se usa como fuente provisional; el original no se ha cotejado.
 
 Para instalar y ejecutar: instala el SDK .NET 10 desde la página oficial y, desde la raíz, corre `dotnet restore`, `dotnet tool restore`, `dotnet tool run dotnet-ef -- database update` y `dotnet run --project HncContacts.csproj`.
 

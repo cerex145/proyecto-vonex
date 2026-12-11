@@ -2,9 +2,7 @@
 
 ## Postulación
 
-la persona responsable  postuló a una vacante de desarrollo de software. El chat anterior se centró en [proceso previo omitido] y en un CV adaptado a sistemas. El correo de avance identifica esta etapa como **Practicante de desarrollo de software con IA, área de TI de HNC**. Usa este nombre y el enunciado adjunto para organizar la prueba.
-
-la persona responsable estudió Diseño y Desarrollo de Software en [instituci?n omitida] y tiene experiencia académica con C#, ASP.NET Core y SQL Server en un [proyecto omitido]. En el chat anterior también trabajó ejemplos de pruebas y documentación de [proyecto anterior omitido], y de consumo de APIs en una [proyecto omitido]. El antecedente en C# y desarrollo web orienta el stack. Para la sustentación, cita únicamente experiencias propias que puedas explicar y verificar.
+El correo de avance identifica esta etapa como **Practicante de desarrollo de software con IA, área de TI de HNC**. Organiza el trabajo usando el nombre de la vacante y el enunciado disponible; no atribuyas a la persona postulante experiencia que no haya confirmado y pueda sustentar.
 
 ## Problema
 
