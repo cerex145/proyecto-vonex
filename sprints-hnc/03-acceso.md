@@ -19,15 +19,49 @@
 
 ## Aceptación
 
-- [ ] Un usuario anónimo es redirigido al acceso y las credenciales incorrectas son rechazadas.
-- [ ] No se puede crear una cuenta desde registro público, salvo que el enunciado original lo exija y la decisión quede justificada; la cuenta de prueba se aprovisiona por el flujo documentado.
-- [ ] La sesión continúa al recargar y al reabrir el navegador con el almacenamiento de cookies conservado.
-- [ ] Una comprobación reproducible cubre el escenario de regresar al día siguiente y sobrevivir a un reinicio compatible de la aplicación, o documenta el límite de la simulación.
-- [ ] Cerrar sesión impide que esa cookie del navegador consulte páginas privadas. No afirmar revocación de cookies copiadas si no se implementa en servidor. Los POST protegidos requieren su token antifalsificación.
+- [x] Un usuario anónimo es redirigido al acceso y las credenciales incorrectas son rechazadas.
+- [x] El registro público está deshabilitado y la cuenta de prueba se aprovisiona por consola.
+- [x] La sesión continúa al recargar y al reabrir Chromium con el mismo perfil.
+- [x] La sesión sobrevivió a un reinicio compatible de la aplicación y conservó la fecha de vencimiento. La comprobación fue inmediata y el escenario del día siguiente queda descrito en el recorrido.
+- [x] El cierre elimina la cookie de ese navegador y el acceso vuelve a exigir autenticación. Los POST de entrada y salida sin token reciben HTTP 400.
 
-**Evidencia esperada.** Recorrido de acceso, reapertura y cierre, configuración de sesión revisable y creación reproducible de una cuenta de prueba.
+## Aprovisionar y ejecutar
 
-**Commit sugerido.** `feat(sprint-3): proteger el directorio con sesiones persistentes`
+Una persona con acceso a la consola del servidor y permisos de escritura sobre SQLite puede crear la cuenta. Desde la raíz del proyecto, después de restaurar paquetes y herramientas, ejecuta:
+
+```powershell
+dotnet tool run dotnet-ef -- database update
+dotnet run --project HncContacts.csproj -- provision-user prueba@example.test
+dotnet dev-certs https --trust
+dotnet run --project HncContacts.csproj --launch-profile https
+```
+
+El comando pide la contraseña y su confirmación en la terminal sin mostrar lo escrito. Elige una contraseña que cumpla las reglas de Identity e introdúcela solo en esos campos. Identity guarda su hash en SQLite y la cuenta queda confirmada por el operador. Usa la misma conexión de base de datos al aprovisionar y ejecutar. El comando termina con un error si el correo ya está registrado.
+
+Abre `https://localhost:7167/` e inicia sesión con el correo aprovisionado. En un equipo de prueba compartido, usa un perfil de navegador de prueba.
+
+## Decisiones de acceso y sesión
+
+- Las páginas Razor de la aplicación requieren una cuenta por defecto. Se permite mostrar el acceso y la página de error sin sesión. El apartado «Lo mínimo esperado» del Word original reserva el acceso a usuarios registrados y deja abierto cómo aprovisionarlos. Se retiraron las rutas de registro público, confirmación de registro y acceso externo.
+- Identity bloquea la cuenta durante 15 minutos después de cinco intentos fallidos. La pantalla usa el mismo mensaje para credenciales incorrectas, cuentas desconocidas o cuentas bloqueadas. Razor Pages valida los tokens antifalsificación de los formularios de entrada y salida.
+- La persona responsable aprobó un máximo de siete días desde el inicio de sesión, sin extensión automática por actividad. Este es el límite adoptado para la sesión que el ejercicio describe hasta cerrar sesión. El formulario informa de la vigencia. La cookie de Identity usa `Secure`, `HttpOnly`, `SameSite=Lax` y el prefijo `__Host-`. [Cookies de autenticación de ASP.NET Core](https://learn.microsoft.com/aspnet/core/security/authentication/cookie?view=aspnetcore-10.0)
+- Data Protection usa el nombre de aplicación estable `HncContacts` y el almacén del perfil del sistema. En Windows con perfil disponible, las claves se guardan en `%LOCALAPPDATA%\ASP.NET\DataProtection-Keys` y quedan cifradas con DPAPI. Para que la sesión sobreviva a un reinicio, conserva las claves y su acceso bajo la misma cuenta del sistema, el mismo nombre de aplicación, la misma base y el mismo host HTTPS. Un despliegue sin perfil persistente necesita un almacén de claves persistente accesible para su identidad de ejecución. [Almacenamiento predeterminado de claves de ASP.NET Core](https://learn.microsoft.com/aspnet/core/security/data-protection/configuration/default-settings?view=aspnetcore-10.0)
+- El POST de cierre ordena al navegador eliminar su cookie. El servidor sigue aceptando una copia válida de esa cookie mientras cumpla las verificaciones de Identity y esté dentro de su vigencia. El cierre carece de revocación individual de tickets en servidor.
+
+## Verificación del incremento
+
+Codex compiló el proyecto con `dotnet build HncContacts.csproj --no-restore` (0 advertencias y 0 errores), restauró la herramienta EF y aplicó las migraciones sobre una SQLite temporal. Aprovisionó la cuenta sintética enviando la contraseña por entrada estándar desde el proceso de prueba. Ejecutó el flujo en Chromium con Playwright y un perfil temporal.
+
+| Caso | Recorrido reproducible | Resultado observado |
+| --- | --- | --- |
+| Acceso anónimo | Visitar `/`, `/Privacy` y `/Identity/Account/Manage` con un perfil nuevo. | HTTP 302 al acceso. |
+| Registro público | Consultar y enviar un POST a `/Identity/Account/Register`, `RegisterConfirmation` y `ExternalLogin` bajo la misma ruta de Identity. | HTTP 404 en GET y HTTP 405 en POST. El formulario de acceso carece de enlace de registro. |
+| Alta autorizada | Ejecutar el comando con confirmación distinta, luego con confirmación válida y repetir el alta válida. | Se rechazaron la confirmación distinta y el duplicado. La base temporal quedó con una cuenta confirmada y con hash de contraseña. |
+| Credenciales y bloqueo | Enviar un correo desconocido y una contraseña incorrecta. Tras una entrada válida que reinicia el contador, realizar cinco fallos para la misma cuenta y volver a intentar con la contraseña correcta. | Mensaje genérico en los rechazos. El bloqueo persistió en SQLite y rechazó la contraseña correcta. |
+| Sesión persistente | Iniciar sesión desde la redirección de `/Privacy`, recargar y comprobar el vencimiento en las herramientas del navegador. Cerrar por completo Chromium, reiniciar la aplicación y reabrir el mismo perfil. Para verificar el regreso al día siguiente, repetir la reapertura al día siguiente con ese perfil y sin cerrar sesión. | Volvió a `/Privacy` al iniciar sesión. La cookie registró siete días de vigencia. Tras reabrir Chromium y reiniciar la aplicación, `/Privacy` siguió accesible y la fecha de expiración se conservó. Transcurrieron segundos entre ambos arranques. |
+| Antifalsificación y cierre | Enviar POST sin token al acceso y a la salida. Consultar la salida vía GET y luego usar el botón de salida. Volver a la página privada. | Ambos POST sin token devolvieron 400. El GET conservó la sesión. El botón eliminó la cookie y la página privada volvió a redirigir al acceso. Una copia sintética previa, conservada en memoria durante la prueba, todavía obtuvo HTTP 200. |
+
+Quedan pendientes la revisión de la persona responsable y la comprobación con un día real transcurrido. En el siguiente sprint, conviene repetir el acceso anónimo cuando se incorporen las páginas del directorio.
 
 ## Prompt
 
