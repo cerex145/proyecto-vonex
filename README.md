@@ -1,6 +1,6 @@
 # HNC | Gestor de contactos
 
-Monolito web en ASP.NET Core Razor Pages para gestionar contactos internos. El incremento actual prepara Identity, SQLite y el modelo relacional; el CRUD y las reglas de acceso se desarrollarán en los sprints siguientes.
+Monolito web en ASP.NET Core Razor Pages para gestionar contactos internos. Identity, SQLite, el modelo relacional y el directorio CRUD del Sprint 4 están implementados; el incremento espera revisión humana.
 
 ## Requisitos
 
@@ -37,4 +37,4 @@ npx skills update --project --yes
 
 ## Colaboración
 
-Copilot y Codex trabajan en este mismo repositorio y árbol compartido, por turnos y según el reparto de cada sprint. Sprints 1 y 2 ya están cerrados; el siguiente pendiente es el Sprint 3. Lee `AGENTS.md` y el documento de ese sprint antes de modificar archivos. la persona responsable aprueba las decisiones, revisa personalmente y autoriza cualquier publicación o envío.
+Copilot y Codex trabajan en este mismo repositorio y árbol compartido, por turnos y según el reparto de cada sprint. Sprints 1 y 2 están cerrados; Sprint 3 está implementado y pendiente de revisión humana y verificación real a 24 horas; Sprint 4 está implementado y probado técnicamente, pendiente de revisión humana. Lee `AGENTS.md` y el documento del sprint antes de modificar archivos. la persona responsable aprueba las decisiones, revisa personalmente y autoriza cualquier publicación o envío.

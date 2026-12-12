@@ -1,0 +1,110 @@
+@page
+@model HncContacts.Pages.Contacts.CreateModel
+@using HncContacts.Models
+@{
+    ViewData["Title"] = "Agregar contacto";
+}
+
+<section class="directory-page form-page" aria-labelledby="page-title">
+    <header class="page-heading">
+        <div>
+            <a class="back-link" asp-page="./Index">Volver a contactos</a>
+            <h1 id="page-title">Agregar contacto</h1>
+            <p>Completa los datos de la ficha. La fotografía se agregará en otro paso.</p>
+        </div>
+    </header>
+
+    <form method="post" class="contact-form">
+        <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+
+        <div class="form-grid">
+            <div class="form-field">
+                <label asp-for="Input.FirstNames">Nombres</label>
+                <input asp-for="Input.FirstNames" autocomplete="given-name" maxlength="100" aria-describedby="Input_FirstNames-error" />
+                <span id="Input_FirstNames-error" asp-validation-for="Input.FirstNames" class="field-validation-error" aria-live="polite"></span>
+            </div>
+            <div class="form-field">
+                <label asp-for="Input.LastNames">Apellidos</label>
+                <input asp-for="Input.LastNames" autocomplete="family-name" maxlength="100" aria-describedby="Input_LastNames-error" />
+                <span id="Input_LastNames-error" asp-validation-for="Input.LastNames" class="field-validation-error" aria-live="polite"></span>
+            </div>
+            <div class="form-field">
+                <label asp-for="Input.Dni">DNI</label>
+                <input asp-for="Input.Dni" inputmode="numeric" autocomplete="off" maxlength="8" aria-describedby="Input_Dni-hint Input_Dni-error" />
+                <span id="Input_Dni-hint" class="field-hint">Ocho dígitos, incluidos los ceros iniciales.</span>
+                <span id="Input_Dni-error" asp-validation-for="Input.Dni" class="field-validation-error" aria-live="polite"></span>
+            </div>
+            <div class="form-field">
+                <label asp-for="Input.Category">Tipo de contacto</label>
+                <select asp-for="Input.Category" aria-describedby="Input_Category-error">
+                    <option value="">Selecciona una opción</option>
+                    <option value="@ContactCategory.Client">Cliente</option>
+                    <option value="@ContactCategory.Provider">Proveedor</option>
+                    <option value="@ContactCategory.Both">Ambos</option>
+                </select>
+                <span id="Input_Category-error" asp-validation-for="Input.Category" class="field-validation-error" aria-live="polite"></span>
+            </div>
+        </div>
+
+        <section class="media-section" aria-labelledby="phones-title" data-contact-collection
+                 data-prefix="Input.Phones" data-label="Teléfono" data-kind="tel">
+            <div class="section-heading">
+                <div>
+                    <h2 id="phones-title">Teléfonos</h2>
+                    <p>Agrega al menos un móvil peruano.</p>
+                </div>
+                <button type="button" class="button-secondary" data-add-contact-item aria-controls="phone-items" aria-describedby="Input_Phones-error">Agregar teléfono</button>
+            </div>
+            <span id="Input_Phones-error" asp-validation-for="Input.Phones" class="field-validation-error" aria-live="polite"></span>
+            <div id="phone-items" class="contact-input-list" data-contact-items>
+                @for (var i = 0; i < Model.Input.Phones.Count; i++)
+                {
+                    var fieldId = $"Input_Phones_{i}";
+                    <div class="contact-input-row" data-contact-row>
+                        <div class="form-field">
+                            <label for="@fieldId">Teléfono @(i + 1)</label>
+                            <input asp-for="Input.Phones[i]" id="@fieldId" type="tel" inputmode="tel" autocomplete="tel" />
+                            <span id="@(fieldId)-error" asp-validation-for="Input.Phones[i]" class="field-validation-error" aria-live="polite"></span>
+                        </div>
+                        <button type="button" class="button-remove" data-remove-contact-item aria-label="Quitar teléfono @(i + 1)">Quitar</button>
+                    </div>
+                }
+            </div>
+        </section>
+
+        <section class="media-section" aria-labelledby="emails-title" data-contact-collection
+                 data-prefix="Input.Emails" data-label="Correo" data-kind="email">
+            <div class="section-heading">
+                <div>
+                    <h2 id="emails-title">Correos</h2>
+                    <p>Agrega al menos una dirección de correo.</p>
+                </div>
+                <button type="button" class="button-secondary" data-add-contact-item aria-controls="email-items" aria-describedby="Input_Emails-error">Agregar correo</button>
+            </div>
+            <span id="Input_Emails-error" asp-validation-for="Input.Emails" class="field-validation-error" aria-live="polite"></span>
+            <div id="email-items" class="contact-input-list" data-contact-items>
+                @for (var i = 0; i < Model.Input.Emails.Count; i++)
+                {
+                    var fieldId = $"Input_Emails_{i}";
+                    <div class="contact-input-row" data-contact-row>
+                        <div class="form-field">
+                            <label for="@fieldId">Correo @(i + 1)</label>
+                            <input asp-for="Input.Emails[i]" id="@fieldId" type="email" inputmode="email" autocomplete="email" />
+                            <span id="@(fieldId)-error" asp-validation-for="Input.Emails[i]" class="field-validation-error" aria-live="polite"></span>
+                        </div>
+                        <button type="button" class="button-remove" data-remove-contact-item aria-label="Quitar correo @(i + 1)">Quitar</button>
+                    </div>
+                }
+            </div>
+        </section>
+
+        <div class="form-actions">
+            <button type="submit" class="button-primary">Guardar contacto</button>
+            <a class="button-text" asp-page="./Index">Cancelar</a>
+        </div>
+    </form>
+</section>
+
+@section Scripts {
+    <script src="~/js/contact-fields.js" asp-append-version="true"></script>
+}

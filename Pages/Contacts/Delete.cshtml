@@ -1,0 +1,30 @@
+@page "{id:int}"
+@model HncContacts.Pages.Contacts.DeleteModel
+@{
+    ViewData["Title"] = "Eliminar contacto";
+}
+
+@if (Model.Contact is { } contact)
+{
+    <section class="directory-page confirmation-page" aria-labelledby="page-title">
+        <a class="back-link" asp-page="./Details" asp-route-id="@contact.Id">Volver al detalle</a>
+        <h1 id="page-title">Eliminar contacto</h1>
+        <div class="confirmation-message">
+            <p>¿Quieres eliminar la ficha de <strong>@contact.FirstNames @contact.LastNames</strong>?</p>
+            <p>También se eliminarán sus teléfonos y correos. Esta acción no se puede deshacer.</p>
+        </div>
+
+        <dl class="confirmation-summary">
+            <div><dt>DNI</dt><dd>@contact.Dni</dd></div>
+            <div><dt>Teléfonos</dt><dd>@contact.Phones.Count</dd></div>
+            <div><dt>Correos</dt><dd>@contact.Emails.Count</dd></div>
+        </dl>
+
+        <div class="form-actions">
+            <form method="post" asp-route-id="@contact.Id">
+                <button type="submit" class="button-danger">Eliminar contacto</button>
+            </form>
+            <a class="button-text" asp-page="./Details" asp-route-id="@contact.Id">Cancelar</a>
+        </div>
+    </section>
+}

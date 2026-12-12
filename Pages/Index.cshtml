@@ -1,10 +1,11 @@
 ﻿@page
 @model IndexModel
 @{
-    ViewData["Title"] = "Home page";
+    ViewData["Title"] = "Directorio de contactos";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<section class="home-page" aria-labelledby="page-title">
+    <h1 id="page-title">Directorio de contactos</h1>
+    <p>Consulta y administra las fichas de clientes y proveedores en un solo lugar.</p>
+    <a class="button-primary" asp-page="/Contacts/Index">Ir al directorio</a>
+</section>

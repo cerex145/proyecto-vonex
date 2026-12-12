@@ -1,0 +1,126 @@
+@page
+@model HncContacts.Pages.Contacts.IndexModel
+@using HncContacts.Models
+@{
+    ViewData["Title"] = "Contactos";
+}
+
+<section class="directory-page" aria-labelledby="page-title">
+    <header class="page-heading">
+        <div>
+            <h1 id="page-title">Contactos</h1>
+            <p>Busca y administra clientes y proveedores.</p>
+        </div>
+        <a class="button-primary" asp-page="./Create">Agregar contacto</a>
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+    {
+        <div class="status-message" role="status">@Model.StatusMessage</div>
+    }
+
+    <form method="get" class="directory-filters" aria-label="Buscar y filtrar contactos">
+        <div class="filter-search">
+            <label for="contact-query">Buscar contactos</label>
+            <input id="contact-query" type="search" name="q" value="@Model.Q"
+                   placeholder="Nombre, DNI, teléfono o correo" autocomplete="off" />
+        </div>
+        <div class="filter-category">
+            <label asp-for="Category">Tipo de contacto</label>
+            <select asp-for="Category" aria-describedby="Category-error">
+                <option value="">Todos</option>
+                <option value="@ContactCategory.Client">Cliente</option>
+                <option value="@ContactCategory.Provider">Proveedor</option>
+                <option value="@ContactCategory.Both">Ambos</option>
+            </select>
+            <span id="Category-error" asp-validation-for="Category" class="field-validation-error"></span>
+        </div>
+        <div class="filter-actions">
+            <button type="submit" class="button-primary">Buscar</button>
+            @if (Model.HasFilters)
+            {
+                <a class="button-text" asp-page="./Index">Limpiar filtros</a>
+            }
+        </div>
+    </form>
+
+    <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+
+    @if (Model.Contacts.Count == 0)
+    {
+        <div class="empty-state" role="status">
+            @if (Model.HasFilters)
+            {
+                <h2>No hay coincidencias</h2>
+                <p>Prueba con otros términos o cambia los filtros.</p>
+                <a class="button-text" asp-page="./Index">Ver todos los contactos</a>
+            }
+            else
+            {
+                <h2>Todavía no hay contactos</h2>
+                <p>Agrega la primera ficha para empezar el directorio.</p>
+                <a class="button-primary" asp-page="./Create">Agregar contacto</a>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="directory-table-wrap">
+            <table class="directory-table">
+                <caption class="visually-hidden">Contactos encontrados</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Nombre y apellidos</th>
+                        <th scope="col">DNI</th>
+                        <th scope="col">Tipo</th>
+                        <th scope="col">Teléfonos y correos</th>
+                        <th scope="col"><span class="visually-hidden">Acciones</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var contact in Model.Contacts)
+                    {
+                        <tr>
+                            <th scope="row" data-label="Nombre">
+                                <span class="contact-name">@contact.FirstNames @contact.LastNames</span>
+                            </th>
+                            <td data-label="DNI">@contact.Dni</td>
+                            <td data-label="Tipo">
+                                @switch (contact.Category)
+                                {
+                                    case ContactCategory.Client:
+                                        <span>Cliente</span>
+                                        break;
+                                    case ContactCategory.Provider:
+                                        <span>Proveedor</span>
+                                        break;
+                                    default:
+                                        <span>Ambos</span>
+                                        break;
+                                }
+                            </td>
+                            <td data-label="Teléfonos y correos">
+                                <ul class="contact-methods">
+                                    @foreach (var phone in contact.Phones)
+                                    {
+                                        <li><a href="tel:@phone">@phone</a></li>
+                                    }
+                                    @foreach (var email in contact.Emails)
+                                    {
+                                        <li><a href="mailto:@email">@email</a></li>
+                                    }
+                                </ul>
+                            </td>
+                            <td data-label="Acciones">
+                                <div class="row-actions">
+                                    <a class="button-text" asp-page="./Details" asp-route-id="@contact.Id">Ver</a>
+                                    <a class="button-text" asp-page="./Edit" asp-route-id="@contact.Id">Editar</a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

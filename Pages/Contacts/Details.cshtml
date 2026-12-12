@@ -1,0 +1,69 @@
+@page "{id:int}"
+@model HncContacts.Pages.Contacts.DetailsModel
+@using HncContacts.Models
+@{
+    ViewData["Title"] = "Detalle del contacto";
+}
+
+@if (Model.Contact is { } contact)
+{
+    <section class="directory-page" aria-labelledby="page-title">
+        <header class="page-heading">
+            <div>
+                <a class="back-link" asp-page="./Index">Volver a contactos</a>
+                <h1 id="page-title">@contact.FirstNames @contact.LastNames</h1>
+                <p class="contact-subtitle">Ficha de contacto</p>
+            </div>
+            <div class="heading-actions">
+                <a class="button-secondary" asp-page="./Edit" asp-route-id="@contact.Id">Editar</a>
+                <a class="button-danger-outline" asp-page="./Delete" asp-route-id="@contact.Id">Eliminar</a>
+            </div>
+        </header>
+
+        <dl class="contact-details">
+            <div>
+                <dt>DNI</dt>
+                <dd>@contact.Dni</dd>
+            </div>
+            <div>
+                <dt>Tipo de contacto</dt>
+                <dd>
+                    @switch (contact.Category)
+                    {
+                        case ContactCategory.Client:
+                            <span>Cliente</span>
+                            break;
+                        case ContactCategory.Provider:
+                            <span>Proveedor</span>
+                            break;
+                        default:
+                            <span>Ambos</span>
+                            break;
+                    }
+                </dd>
+            </div>
+            <div>
+                <dt>Teléfonos</dt>
+                <dd>
+                    <ul class="detail-methods">
+                        @foreach (var phone in contact.Phones)
+                        {
+                            <li><a href="tel:@phone">@phone</a></li>
+                        }
+                    </ul>
+                </dd>
+            </div>
+            <div>
+                <dt>Correos</dt>
+                <dd>
+                    <ul class="detail-methods">
+                        @foreach (var email in contact.Emails)
+                        {
+                            <li><a href="mailto:@email">@email</a></li>
+                        }
+                    </ul>
+                </dd>
+            </div>
+        </dl>
+    </section>
+}
