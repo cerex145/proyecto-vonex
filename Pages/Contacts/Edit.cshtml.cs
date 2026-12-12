@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using HncContacts.Data;
 using HncContacts.Models;
 using Microsoft.AspNetCore.Mvc;
@@ -39,6 +40,11 @@ public sealed class EditModel(ApplicationDbContext db) : PageModel
 
     public async Task<IActionResult> OnPostAsync([FromRoute] int id)
     {
+        var actorId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(actorId))
+        {
+            return Forbid();
+        }
         ContactId = id;
         var cancellationToken = HttpContext.RequestAborted;
         var changes = Input.ToContact(ModelState);
@@ -79,6 +85,7 @@ public sealed class EditModel(ApplicationDbContext db) : PageModel
             }
         }
 
+        ContactChanges.RecordEvent(db, actorId, id, "Edit");
         if (!await ContactChanges.TrySaveAsync(db, ModelState, cancellationToken))
         {
             return await RedisplayAsync(id, cancellationToken);

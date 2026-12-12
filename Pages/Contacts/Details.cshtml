@@ -31,6 +31,14 @@
             </div>
         </header>
 
+        @if (Model.HasSharedMedia)
+        {
+            <aside class="shared-media-warning" role="status" aria-labelledby="shared-media-title">
+                <h2 id="shared-media-title">Medios compartidos</h2>
+                <p>Uno o más teléfonos o correos también aparecen en otra ficha. No se muestran los datos de ese contacto.</p>
+            </aside>
+        }
+
         <dl class="contact-details">
             <div>
                 <dt>DNI</dt>

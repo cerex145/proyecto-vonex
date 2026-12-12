@@ -31,6 +31,7 @@ email_two = "dos@example.test"
 email_three = "tres@example.test"
 email_edit = "nuevo@example.test"
 test_dni = str(10_000_000 + randbelow(90_000_000))
+test_dni_two = str(10_000_000 + randbelow(90_000_000))
 photo_one = png_fixture(20, 100, 160)
 photo_two = png_fixture(180, 70, 40)
 page_errors = []
@@ -48,6 +49,9 @@ with sync_playwright() as playwright:
     page.goto(f"{base_url}/Contacts/Photo/1")
     page.wait_for_load_state("networkidle")
     assert "/Identity/Account/Login" in page.url, page.url
+    page.goto(f"{base_url}/Audit")
+    page.wait_for_load_state("networkidle")
+    assert "/Identity/Account/Login" in page.url, page.url
 
     page.get_by_label("Correo").fill(test_email)
     page.get_by_label("Contraseña").fill(test_password)
@@ -62,11 +66,18 @@ with sync_playwright() as playwright:
         "/Contacts/Edit/999999": 404,
         "/Contacts/Delete/999999": 404,
         "/Contacts/Photo/999999": 404,
+        "/Audit": 200,
     }
     for path, expected_status in routes.items():
         response = page.goto(f"{base_url}{path}")
         assert response is not None and response.status == expected_status, (path, response.status if response else None)
         page.wait_for_load_state("networkidle")
+    assert page.get_by_role("link", name="Bitácora").is_visible()
+
+    page.goto(f"{base_url}/Audit")
+    page.wait_for_load_state("networkidle")
+    assert page.get_by_role("heading", name="Bitácora de cambios").is_visible()
+    assert page.get_by_role("heading", name="Todavía no hay cambios registrados").is_visible()
 
     page.goto(f"{base_url}/Contacts/Create")
     page.wait_for_load_state("networkidle")
@@ -153,6 +164,35 @@ with sync_playwright() as playwright:
     if screenshot_path := os.environ.get("HNC_TEST_SCREENSHOT"):
         page.screenshot(path=screenshot_path, full_page=True)
 
+    page.goto(f"{base_url}/Contacts/Create")
+    page.wait_for_load_state("networkidle")
+    page.get_by_label("Nombres").fill("Prueba Coincidencia")
+    page.get_by_label("Apellidos").fill("Compartida")
+    page.get_by_label("DNI").fill(test_dni_two)
+    page.get_by_label("Tipo de contacto").select_option("Both")
+    page.locator("#phone-items input").nth(0).fill("+51900000001")
+    page.locator("#email-items input").nth(0).fill("UNO@example.test")
+    page.locator('input[type="file"]').set_input_files(
+        {"name": "foto.png", "mimeType": "image/png", "buffer": photo_two}
+    )
+    page.get_by_role("button", name="Guardar contacto").click()
+    page.wait_for_load_state("networkidle")
+    assert "/Contacts/Details/" in page.url, page.url
+    other_contact_id = page.url.rsplit("/", 1)[-1]
+    warning = page.locator(".shared-media-warning")
+    assert warning.is_visible()
+    warning_text = warning.inner_text()
+    assert "también aparecen en otra ficha" in warning_text
+    assert "Prueba Directorio" not in warning_text
+    assert "900000001" not in warning_text
+    assert "UNO@example.test" not in warning_text
+
+    page.goto(f"{base_url}/Contacts/Details/{contact_id}")
+    page.wait_for_load_state("networkidle")
+    warning = page.locator(".shared-media-warning")
+    assert warning.is_visible()
+    assert "Prueba Coincidencia" not in warning.inner_text()
+
     page.goto(f"{base_url}/Contacts/Edit/{contact_id}")
     page.wait_for_load_state("networkidle")
     assert page.get_by_label("Nombres").input_value() == "Prueba"
@@ -177,6 +217,16 @@ with sync_playwright() as playwright:
     assert page.get_by_text(email_one).is_visible()
     assert page.get_by_text(email_edit).is_visible()
     assert context.request.get(photo_url).body() == stored_photo_one
+
+    page.goto(f"{base_url}/Audit")
+    page.wait_for_load_state("networkidle")
+    audit_rows = page.locator(".directory-table tbody tr")
+    assert audit_rows.count() == 3
+    assert audit_rows.nth(0).locator("td[data-label='Acción']").inner_text() == "Edición"
+    audit_text = page.locator(".directory-table").inner_text()
+    assert "Prueba Directorio" not in audit_text
+    assert test_dni not in audit_text
+    assert email_one not in audit_text
 
     page.goto(f"{base_url}/Contacts/Edit/{contact_id}")
     page.wait_for_load_state("networkidle")
@@ -206,6 +256,31 @@ with sync_playwright() as playwright:
     page.reload()
     page.wait_for_load_state("networkidle")
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+
+    page.goto(f"{base_url}/Contacts/Delete/{other_contact_id}")
+    page.wait_for_load_state("networkidle")
+    page.get_by_role("button", name="Eliminar contacto").click()
+    page.wait_for_load_state("networkidle")
+    assert page.url.endswith("/Contacts")
+    page.goto(f"{base_url}/Audit")
+    page.wait_for_load_state("networkidle")
+    audit_rows = page.locator(".directory-table tbody tr")
+    assert audit_rows.count() == 5
+    assert audit_rows.nth(0).locator("td[data-label='Acción']").inner_text() == "Baja"
+    audit_text = page.locator(".directory-table").inner_text()
+    assert f"Ficha #{other_contact_id}" in audit_text
+    assert "Prueba Coincidencia" not in audit_text
+    assert test_dni_two not in audit_text
+    assert "+51900000001" not in audit_text
+    assert "UNO@example.test" not in audit_text
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.reload()
+    page.wait_for_load_state("networkidle")
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+
+    page.goto(f"{base_url}/Contacts/Details/{contact_id}")
+    page.wait_for_load_state("networkidle")
+    assert page.locator(".shared-media-warning").count() == 0
     page.goto(f"{base_url}/Contacts/Delete/{contact_id}")
     page.wait_for_load_state("networkidle")
     assert page.get_by_role("heading", name="Eliminar contacto").is_visible()
@@ -221,5 +296,5 @@ with sync_playwright() as playwright:
     assert context.request.get(photo_url).status == 404
 
     assert not page_errors, "Browser raised JavaScript page errors."
-    print("Browser checks passed: auth redirect, protected photo route, HTTP routes, anti-forgery, CRUD, media reindexing, photo upload/replacement/retention/deletion, validation, search/filter, mobile layout.")
+    print("Browser checks passed: auth redirects, protected photo/audit routes, privacy-safe shared-media notice, audit ordering and deleted-contact history, HTTP routes, anti-forgery, CRUD, media reindexing, photo flows, validation, search/filter, mobile layout.")
     browser.close()

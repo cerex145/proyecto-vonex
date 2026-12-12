@@ -1,0 +1,97 @@
+@page
+@model HncContacts.Pages.Audit.IndexModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "Bitácora";
+}
+
+<section class="directory-page" aria-labelledby="page-title">
+    <header class="page-heading">
+        <div>
+            <h1 id="page-title">Bitácora de cambios</h1>
+            <p>Consulta las altas, ediciones y bajas de fichas.</p>
+        </div>
+        <a class="button-secondary" asp-page="/Contacts/Index">Volver a contactos</a>
+    </header>
+
+    @if (Model.Events.Count == 0)
+    {
+        <div class="empty-state" role="status">
+            <h2>Todavía no hay cambios registrados</h2>
+            <p>Las altas, ediciones y bajas exitosas aparecerán aquí.</p>
+        </div>
+    }
+    else
+    {
+        <p class="field-hint audit-privacy-note">
+            El operador se identifica con su ID interno. El historial conserva la referencia de la ficha aunque se elimine y no incluye sus datos personales.
+        </p>
+        <div class="directory-table-wrap">
+            <table class="directory-table">
+                <caption class="visually-hidden">Cambios registrados, del más reciente al más antiguo</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Fecha y hora (UTC)</th>
+                        <th scope="col">Operador (ID)</th>
+                        <th scope="col">Acción</th>
+                        <th scope="col">Referencia de ficha</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var entry in Model.Events)
+                    {
+                        <tr>
+                            <th scope="row" data-label="Fecha y hora (UTC)">
+                                @entry.OccurredAtUtc.ToString("dd/MM/yyyy HH:mm:ss 'UTC'", CultureInfo.InvariantCulture)
+                            </th>
+                            <td data-label="Operador (ID)" class="audit-actor-id">@entry.ActorUserId</td>
+                            <td data-label="Acción">
+                                @switch (entry.Action)
+                                {
+                                    case "Create":
+                                        <span>Alta</span>
+                                        break;
+                                    case "Edit":
+                                        <span>Edición</span>
+                                        break;
+                                    case "Delete":
+                                        <span>Baja</span>
+                                        break;
+                                    default:
+                                        <span>@entry.Action</span>
+                                        break;
+                                }
+                            </td>
+                            <td data-label="Referencia de ficha">Ficha #@entry.ContactIdReference</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (Model.TotalPages > 1)
+        {
+            <nav class="audit-pagination" aria-label="Páginas del historial">
+                @if (Model.CurrentPage > 1)
+                {
+                    <a class="button-secondary" asp-page="./Index" asp-route-p="@(Model.CurrentPage - 1)">Anterior</a>
+                }
+                else
+                {
+                    <span class="button-secondary pagination-disabled" aria-disabled="true">Anterior</span>
+                }
+
+                <p class="audit-pagination-status" aria-current="page">Página @Model.CurrentPage de @Model.TotalPages</p>
+
+                @if (Model.CurrentPage < Model.TotalPages)
+                {
+                    <a class="button-secondary" asp-page="./Index" asp-route-p="@(Model.CurrentPage + 1)">Siguiente</a>
+                }
+                else
+                {
+                    <span class="button-secondary pagination-disabled" aria-disabled="true">Siguiente</span>
+                }
+            </nav>
+        }
+    }
+</section>

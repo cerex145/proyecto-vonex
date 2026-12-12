@@ -1,4 +1,5 @@
 using HncContacts.Data;
+using HncContacts.Models;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -7,6 +8,17 @@ namespace HncContacts.Pages.Contacts;
 
 internal static class ContactChanges
 {
+    internal static void RecordEvent(ApplicationDbContext db, string actorId, int contactId, string action)
+    {
+        db.AuditEvents.Add(new AuditEvent
+        {
+            ActorUserId = actorId,
+            ContactIdReference = contactId,
+            Action = action,
+            OccurredAtUtc = DateTime.UtcNow
+        });
+    }
+
     internal static async Task<bool> TrySaveAsync(
         ApplicationDbContext db, ModelStateDictionary modelState, CancellationToken cancellationToken)
     {

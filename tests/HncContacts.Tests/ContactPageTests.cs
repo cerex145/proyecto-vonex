@@ -1,7 +1,9 @@
+using System.Security.Claims;
 using HncContacts.Data;
 using HncContacts.Models;
 using HncContacts.Pages.Contacts;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Data.Sqlite;
@@ -13,6 +15,7 @@ namespace HncContacts.Tests;
 
 public sealed class ContactPageTests : IAsyncLifetime
 {
+    private const string ActorId = "operator-synthetic";
     private readonly SqliteConnection connection = new("Data Source=:memory:;Foreign Keys=True");
 
     public async Task InitializeAsync()
@@ -20,6 +23,8 @@ public sealed class ContactPageTests : IAsyncLifetime
         await connection.OpenAsync();
         await using var db = OpenContext();
         await db.Database.MigrateAsync();
+        db.Users.Add(new IdentityUser { Id = ActorId });
+        await db.SaveChangesAsync();
     }
 
     public Task DisposeAsync() => connection.DisposeAsync().AsTask();
@@ -316,6 +321,131 @@ public sealed class ContactPageTests : IAsyncLifetime
         Assert.Equal(id, after.ContactId);
     }
 
+    [Fact]
+    public async Task SharedMediaUseNormalizedValuesAndExcludeOwnContact()
+    {
+        var original = ValidInput();
+        var id = await CreateAsync(original);
+        await using var db = OpenContext();
+        var details = WithRequest(new DetailsModel(db));
+        await details.OnGetAsync(id);
+        Assert.False(details.HasSharedMedia);
+
+        var phoneMatch = ValidInput("01234568");
+        phoneMatch.Phones = ["+51900000001"];
+        phoneMatch.Emails = ["distinto@example.test"];
+        var phoneMatchId = await CreateAsync(phoneMatch);
+        await details.OnGetAsync(id);
+        Assert.True(details.HasSharedMedia);
+
+        var emailMatch = ValidInput("01234569");
+        emailMatch.Phones = ["900000005"];
+        emailMatch.Emails = ["UNO@EXAMPLE.TEST"];
+        var emailMatchId = await CreateAsync(emailMatch);
+        await details.OnGetAsync(emailMatchId);
+        Assert.True(details.HasSharedMedia);
+        await details.OnGetAsync(phoneMatchId);
+        Assert.True(details.HasSharedMedia);
+    }
+
+    [Fact]
+    public async Task AuditContainsSuccessfulMutationsAndSurvivesDeletion()
+    {
+        var id = await CreateAsync(ValidInput());
+        await using (var invalidDb = OpenContext())
+        {
+            var invalid = WithRequest(new CreateModel(invalidDb) { Input = ValidInput() });
+            Assert.IsType<PageResult>(await invalid.OnPostAsync());
+        }
+        await using var db = OpenContext();
+        Assert.Single(await db.AuditEvents.AsNoTracking().ToListAsync());
+
+        var edit = WithRequest(new EditModel(db) { Input = ValidInput() });
+        Assert.IsType<RedirectToPageResult>(await edit.OnPostAsync(id));
+        var delete = WithRequest(new DeleteModel(db));
+        Assert.IsType<PageResult>(await delete.OnGetAsync(id));
+        Assert.Equal(2, await db.AuditEvents.CountAsync());
+        Assert.IsType<RedirectToPageResult>(await delete.OnPostAsync(id));
+
+        Assert.False(await db.Contacts.AnyAsync());
+        var audit = WithRequest(new HncContacts.Pages.Audit.IndexModel(db));
+        await audit.OnGetAsync();
+        Assert.Equal(["Delete", "Edit", "Create"], audit.Events.Select(entry => entry.Action));
+        Assert.All(audit.Events, entry =>
+        {
+            Assert.Equal(id, entry.ContactIdReference);
+            Assert.Equal(ActorId, entry.ActorUserId);
+            Assert.NotEqual(default, entry.OccurredAtUtc);
+        });
+    }
+
+    [Fact]
+    public async Task AuditFailureRollsBackCreateEditAndDelete()
+    {
+        var id = await CreateAsync(ValidInput());
+        const string missingActor = "unknown-operator";
+        await using (var db = OpenContext())
+        {
+            var create = WithRequest(new CreateModel(db) { Input = ValidInput("01234568") }, missingActor);
+            await Assert.ThrowsAsync<DbUpdateException>(() => create.OnPostAsync());
+        }
+        await using (var db = OpenContext())
+        {
+            var input = ValidInput();
+            input.LastNames = "Reemplazo";
+            input.Phones = ["900000005"];
+            var edit = WithRequest(new EditModel(db) { Input = input }, missingActor);
+            await Assert.ThrowsAsync<DbUpdateException>(() => edit.OnPostAsync(id));
+        }
+        await using (var db = OpenContext())
+        {
+            var delete = WithRequest(new DeleteModel(db), missingActor);
+            await Assert.ThrowsAsync<DbUpdateException>(() => delete.OnPostAsync(id));
+        }
+
+        await using var readDb = OpenContext();
+        var details = WithRequest(new DetailsModel(readDb));
+        await details.OnGetAsync(id);
+        Assert.Equal("Prueba", details.Contact?.LastNames);
+        Assert.Equal(["900000001", "+51900000002"], details.Contact?.Phones);
+        Assert.True(details.HasPhoto);
+        Assert.Equal(1, await readDb.Contacts.CountAsync());
+        Assert.Equal(2, await readDb.ContactPhones.CountAsync());
+        Assert.Equal(2, await readDb.ContactEmails.CountAsync());
+        Assert.Equal(1, await readDb.ContactPhotos.CountAsync());
+        Assert.Equal(1, await readDb.AuditEvents.CountAsync());
+    }
+
+    [Fact]
+    public async Task AuditPagesLimitResultsAndBreakTimestampTiesById()
+    {
+        await using var db = OpenContext();
+        var oldest = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        for (var id = 1; id <= 51; id++)
+        {
+            db.AuditEvents.Add(new AuditEvent
+            {
+                Id = id,
+                ActorUserId = ActorId,
+                ContactIdReference = id,
+                Action = "Create",
+                OccurredAtUtc = id == 51 ? oldest : oldest.AddDays(1)
+            });
+        }
+        await db.SaveChangesAsync();
+
+        var audit = WithRequest(new HncContacts.Pages.Audit.IndexModel(db));
+        await audit.OnGetAsync();
+        Assert.Equal(1, audit.CurrentPage);
+        Assert.Equal(2, audit.TotalPages);
+        Assert.Equal(Enumerable.Range(1, 50).Reverse(), audit.Events.Select(entry => entry.ContactIdReference));
+        await audit.OnGetAsync(2);
+        Assert.Equal(2, audit.CurrentPage);
+        Assert.Equal(51, Assert.Single(audit.Events).ContactIdReference);
+        await audit.OnGetAsync(int.MaxValue);
+        Assert.Equal(2, audit.CurrentPage);
+    }
+
     private ApplicationDbContext OpenContext() => new(
         new DbContextOptionsBuilder<ApplicationDbContext>().UseSqlite(connection).Options);
 
@@ -355,9 +485,14 @@ public sealed class ContactPageTests : IAsyncLifetime
         ContentType = "text/plain"
     };
 
-    private static T WithRequest<T>(T page) where T : PageModel
+    private static T WithRequest<T>(T page, string actor = ActorId) where T : PageModel
     {
-        page.PageContext = new PageContext { HttpContext = new DefaultHttpContext() };
+        var context = new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity(
+                [new Claim(ClaimTypes.NameIdentifier, actor)], "Prueba"))
+        };
+        page.PageContext = new PageContext { HttpContext = context };
         return page;
     }
 }

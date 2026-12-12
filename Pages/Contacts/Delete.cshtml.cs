@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using HncContacts.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -20,13 +21,23 @@ public sealed class DeleteModel(ApplicationDbContext db) : PageModel
 
     public async Task<IActionResult> OnPostAsync([FromRoute] int id)
     {
+        var actorId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(actorId))
+        {
+            return Forbid();
+        }
+        var cancellationToken = HttpContext.RequestAborted;
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var deleted = await db.Contacts.Where(contact => contact.Id == id)
-            .ExecuteDeleteAsync(HttpContext.RequestAborted);
+            .ExecuteDeleteAsync(cancellationToken);
         if (deleted == 0)
         {
             return NotFound();
         }
 
+        ContactChanges.RecordEvent(db, actorId, id, "Delete");
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         StatusMessage = "Contacto eliminado.";
         return RedirectToPage("./Index");
     }
