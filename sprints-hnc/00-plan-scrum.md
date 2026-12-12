@@ -23,8 +23,8 @@ Para evitar conflictos, acuerden primero el contrato de datos y los criterios de
 | 1 · Planificación | Preparó el contexto, backlog, criterios y `AGENTS.md` | No tiene trabajo pendiente; leer el plan y no rehacerlo | Cerrado: `055bd8c` |
 | 2 · Arquitectura | Definió y revisó el esquema, scaffold y evidencia | No tiene trabajo pendiente; continuar desde el código existente | Cerrado: `5288412` |
 | 3 · Acceso | Criterios, revisión de seguridad y aceptación del flujo | Implementar Identity, altas autorizadas, cookies, antifalsificación y pruebas | Implementado en `9c0aec0`; pendiente revisión humana y verificación real a 24 h |
-| 4 · Directorio | Revisar contrato; vistas Razor, UX y accesibilidad tras implementar backend | Dominio, PageModels, CRUD, búsqueda, reglas de servidor y pruebas | Implementación y pruebas técnicas completas; pendiente revisión humana |
-| 5 · Fotografías | Formulario, estados de interfaz y revisión del flujo privado | Validación del archivo, almacenamiento, endpoint autorizado y pruebas | Pendiente |
+| 4 · Directorio | Revisar contrato; vistas Razor, UX y accesibilidad tras implementar backend | Dominio, PageModels, CRUD, búsqueda, reglas de servidor y pruebas | Implementación y pruebas técnicas completas; auditoría independiente sin bloqueos; pendiente revisión humana |
+| 5 · Fotografías | Formulario, estados de interfaz y revisión del flujo privado | Validación del archivo, almacenamiento, endpoint autorizado y pruebas | Implementación y pruebas técnicas completas; auditoría cruzada sin bloqueos; pendiente revisión humana |
 | 6 · Calidad y bitácora | Criterios de privacidad y vista de avisos/historial | Normalización, detección, escrituras transaccionales y pruebas | Pendiente |
 | 7 · Entrega | Revisión integral, README/evidencia y lista de aceptación humana | Reproducción limpia, correcciones y preparación del ZIP | Pendiente |
 

@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using SkiaSharp;
 using Xunit;
 
 namespace HncContacts.Tests;
@@ -222,9 +223,97 @@ public sealed class ContactPageTests : IAsyncLifetime
         Assert.False(await db.Contacts.AnyAsync());
         Assert.False(await db.ContactPhones.AnyAsync());
         Assert.False(await db.ContactEmails.AnyAsync());
+        Assert.False(await db.ContactPhotos.AnyAsync());
+        Assert.IsType<NotFoundResult>(await WithRequest(new PhotoModel(db)).OnGetAsync(id));
         Assert.IsType<NotFoundResult>(await delete.OnPostAsync(id));
         Assert.IsType<NotFoundResult>(await WithRequest(new DetailsModel(db)).OnGetAsync(id));
         Assert.IsType<NotFoundResult>(await WithRequest(new EditModel(db)).OnGetAsync(id));
+    }
+
+    [Fact]
+    public async Task CreateRequiresPhotoAndRejectsFakeTruncatedOrOversizedData()
+    {
+        await using var db = OpenContext();
+        var jpeg = Encode(SKEncodedImageFormat.Jpeg);
+        var png = Encode(SKEncodedImageFormat.Png);
+        IFormFile?[] badFiles =
+        [
+            null,
+            Upload([1, 2, 3]),
+            Upload(jpeg[..^2]),
+            Upload(png[..^12]),
+            Upload(Encode(SKEncodedImageFormat.Webp)),
+            Upload(new byte[5 * 1024 * 1024 + 1]),
+            Upload(Encode(SKEncodedImageFormat.Png, width: 2049))
+        ];
+        foreach (var file in badFiles)
+        {
+            var input = ValidInput();
+            input.Photo = file;
+            var create = WithRequest(new CreateModel(db) { Input = input });
+            Assert.IsType<PageResult>(await create.OnPostAsync());
+            Assert.Contains("Input.Photo", create.ModelState.Keys);
+        }
+        Assert.False(await db.Contacts.AnyAsync());
+        Assert.False(await db.ContactPhotos.AnyAsync());
+    }
+
+    [Theory]
+    [InlineData(SKEncodedImageFormat.Jpeg, "image/jpeg")]
+    [InlineData(SKEncodedImageFormat.Png, "image/png")]
+    public async Task ReadPhotoUsesDecodedFormatInsteadOfSuppliedMetadata(SKEncodedImageFormat format, string expectedType)
+    {
+        var input = ValidInput();
+        input.Photo = Upload(Encode(format, width: 2048));
+        var id = await CreateAsync(input);
+        await using var db = OpenContext();
+
+        var details = WithRequest(new DetailsModel(db));
+        Assert.IsType<PageResult>(await details.OnGetAsync(id));
+        Assert.True(details.HasPhoto);
+
+        var page = WithRequest(new PhotoModel(db));
+        var result = Assert.IsType<FileContentResult>(await page.OnGetAsync(id));
+        Assert.Equal(expectedType, result.ContentType);
+        Assert.Equal("nosniff", page.Response.Headers.XContentTypeOptions.ToString());
+        using var decoded = SKBitmap.Decode(result.FileContents);
+        Assert.NotNull(decoded);
+        Assert.Equal(2048, decoded.Width);
+    }
+
+    [Fact]
+    public async Task EditKeepsPhotoWithoutUploadOrOnFailureAndSavesValidReplacement()
+    {
+        var id = await CreateAsync(ValidInput());
+        await using var db = OpenContext();
+        var before = await db.ContactPhotos.AsNoTracking().SingleAsync();
+
+        var noUpload = WithRequest(new EditModel(db));
+        Assert.IsType<PageResult>(await noUpload.OnGetAsync(id));
+        Assert.True(noUpload.HasPhoto);
+        Assert.Null(noUpload.Input.Photo);
+        Assert.IsType<RedirectToPageResult>(await noUpload.OnPostAsync(id));
+        Assert.Equal(before.Content, (await db.ContactPhotos.AsNoTracking().SingleAsync()).Content);
+
+        var invalid = WithRequest(new EditModel(db)
+        {
+            Input = ValidInput()
+        });
+        invalid.Input.FirstNames = "No persistido";
+        invalid.Input.Photo = Upload([0]);
+        Assert.IsType<PageResult>(await invalid.OnPostAsync(id));
+        Assert.True(invalid.HasPhoto);
+        Assert.Contains("Input.Photo", invalid.ModelState.Keys);
+        Assert.Equal("Ana", await db.Contacts.Select(contact => contact.FirstNames).SingleAsync());
+        Assert.Equal(before.Content, (await db.ContactPhotos.AsNoTracking().SingleAsync()).Content);
+
+        var valid = WithRequest(new EditModel(db) { Input = ValidInput() });
+        valid.Input.Photo = Upload(Encode(SKEncodedImageFormat.Jpeg));
+        Assert.IsType<RedirectToPageResult>(await valid.OnPostAsync(id));
+        var after = await db.ContactPhotos.AsNoTracking().SingleAsync();
+        Assert.Equal("image/jpeg", after.ContentType);
+        Assert.False(before.Content.SequenceEqual(after.Content));
+        Assert.Equal(id, after.ContactId);
     }
 
     private ApplicationDbContext OpenContext() => new(
@@ -246,7 +335,24 @@ public sealed class ContactPageTests : IAsyncLifetime
         Dni = dni,
         Category = category,
         Phones = ["900000001", "+51900000002"],
-        Emails = [" Uno@example.test ", "dos@example.test"]
+        Emails = [" Uno@example.test ", "dos@example.test"],
+        Photo = Upload(Encode(SKEncodedImageFormat.Png))
+    };
+
+    private static byte[] Encode(SKEncodedImageFormat format, int width = 8)
+    {
+        using var bitmap = new SKBitmap(width, 8);
+        bitmap.Erase(SKColors.Teal);
+        using var image = SKImage.FromBitmap(bitmap);
+        using var data = image.Encode(format, 90);
+        return data.ToArray();
+    }
+
+    private static IFormFile Upload(byte[] bytes) => new FormFile(
+        new MemoryStream(bytes), 0, bytes.Length, "Input.Photo", "sintetica.txt")
+    {
+        Headers = new HeaderDictionary(),
+        ContentType = "text/plain"
     };
 
     private static T WithRequest<T>(T page) where T : PageModel

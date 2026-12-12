@@ -9,6 +9,17 @@
 {
     <section class="directory-page" aria-labelledby="page-title">
         <header class="page-heading">
+            @if (Model.HasPhoto)
+            {
+                <img class="contact-photo" src="@Url.Page("./Photo", new { id = contact.Id })"
+                     alt="Foto de @contact.FirstNames @contact.LastNames" />
+            }
+            else
+            {
+                <div class="contact-photo contact-photo-placeholder" role="img" aria-label="Este contacto no tiene fotografía">
+                    <span>Sin foto</span>
+                </div>
+            }
             <div>
                 <a class="back-link" asp-page="./Index">Volver a contactos</a>
                 <h1 id="page-title">@contact.FirstNames @contact.LastNames</h1>

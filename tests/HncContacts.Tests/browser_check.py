@@ -1,5 +1,7 @@
 import os
+import struct
 from secrets import randbelow
+import zlib
 
 from playwright.sync_api import sync_playwright
 
@@ -7,6 +9,19 @@ from playwright.sync_api import sync_playwright
 base_url = os.environ.get("HNC_TEST_BASE_URL", "https://localhost:7167")
 test_email = os.environ["HNC_TEST_EMAIL"]
 test_password = os.environ["HNC_TEST_PASSWORD"]
+png_signature = b"\x89PNG\r\n\x1a\n"
+
+
+def png_fixture(red, green, blue):
+    def chunk(name, data):
+        body = name + data
+        return struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body))
+
+    header = struct.pack(">IIBBBBB", 1, 1, 8, 6, 0, 0, 0)
+    pixel = b"\x00" + bytes((red, green, blue, 255))
+    return png_signature + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(pixel)) + chunk(b"IEND", b"")
+
+
 phone_one = "900000001"
 phone_two = "+51900000002"
 phone_three = "900000003"
@@ -16,6 +31,8 @@ email_two = "dos@example.test"
 email_three = "tres@example.test"
 email_edit = "nuevo@example.test"
 test_dni = str(10_000_000 + randbelow(90_000_000))
+photo_one = png_fixture(20, 100, 160)
+photo_two = png_fixture(180, 70, 40)
 page_errors = []
 
 with sync_playwright() as playwright:
@@ -27,6 +44,9 @@ with sync_playwright() as playwright:
     anonymous_response = page.goto(f"{base_url}/Contacts")
     page.wait_for_load_state("networkidle")
     assert anonymous_response is not None and anonymous_response.status == 200
+    assert "/Identity/Account/Login" in page.url, page.url
+    page.goto(f"{base_url}/Contacts/Photo/1")
+    page.wait_for_load_state("networkidle")
     assert "/Identity/Account/Login" in page.url, page.url
 
     page.get_by_label("Correo").fill(test_email)
@@ -41,6 +61,7 @@ with sync_playwright() as playwright:
         "/Contacts/Details/999999": 404,
         "/Contacts/Edit/999999": 404,
         "/Contacts/Delete/999999": 404,
+        "/Contacts/Photo/999999": 404,
     }
     for path, expected_status in routes.items():
         response = page.goto(f"{base_url}{path}")
@@ -79,23 +100,35 @@ with sync_playwright() as playwright:
     assert email_inputs.nth(1).get_attribute("name") == "Input.Emails[1]"
     assert email_inputs.nth(1).input_value() == "tres@example.test"
 
+    photo_input = page.locator('input[type="file"]')
+    assert photo_input.get_attribute("required") is not None
+    photo_input.evaluate("(input) => input.removeAttribute('required')")
     page.get_by_role("button", name="Guardar contacto").click()
     page.wait_for_load_state("networkidle")
     assert page.get_by_text("El DNI debe tener ocho dígitos del 0 al 9.").is_visible()
+    photo_error = page.locator("#Input_Photo-error")
+    assert photo_error.is_visible() and photo_error.inner_text().strip()
     assert page.get_by_label("Nombres").input_value() == "Prueba"
     assert page.locator("#phone-items input").nth(1).input_value() == "900000003"
     assert page.locator("#email-items input").nth(1).input_value() == "tres@example.test"
 
     page.locator("#phone-items input").nth(1).fill("800000003")
+    page.locator('input[type="file"]').set_input_files(
+        {"name": "foto.jpg", "mimeType": "image/jpeg", "buffer": b"not a JPEG"}
+    )
     page.get_by_role("button", name="Guardar contacto").click()
     page.wait_for_load_state("networkidle")
     phone_error = page.locator("#Input_Phones_1-error")
     assert phone_error.is_visible()
     assert "móvil peruano" in phone_error.inner_text()
+    assert page.locator("#Input_Photo-error").is_visible()
     assert page.locator("#phone-items input").nth(1).input_value() == "800000003"
 
     page.locator("#phone-items input").nth(1).fill("900000003")
     page.get_by_label("DNI").fill(test_dni)
+    page.locator('input[type="file"]').set_input_files(
+        {"name": "foto.png", "mimeType": "image/png", "buffer": photo_one}
+    )
     page.get_by_role("button", name="Guardar contacto").click()
     page.wait_for_load_state("networkidle")
     if "/Contacts/Details/" not in page.url:
@@ -108,12 +141,26 @@ with sync_playwright() as playwright:
     assert page.get_by_text(phone_three).is_visible()
     assert page.get_by_text(email_one).is_visible()
     assert page.get_by_text(email_three).is_visible()
+    photo_url = f"{base_url}/Contacts/Photo/{contact_id}"
+    photo_response = context.request.get(photo_url)
+    assert photo_response.status == 200
+    assert photo_response.headers.get("content-type", "").startswith("image/png")
+    assert "no-store" in photo_response.headers.get("cache-control", "")
+    stored_photo_one = photo_response.body()
+    contact_photo = page.locator("img.contact-photo")
+    assert contact_photo.is_visible()
+    assert contact_photo.evaluate("(img) => img.complete && img.naturalWidth > 0")
+    if screenshot_path := os.environ.get("HNC_TEST_SCREENSHOT"):
+        page.screenshot(path=screenshot_path, full_page=True)
 
     page.goto(f"{base_url}/Contacts/Edit/{contact_id}")
     page.wait_for_load_state("networkidle")
     assert page.get_by_label("Nombres").input_value() == "Prueba"
     assert page.locator("#phone-items input").nth(1).input_value() == phone_three
     assert page.locator("#email-items input").nth(1).input_value() == email_three
+    photo_preview = page.locator("img.photo-preview-image")
+    assert photo_preview.is_visible()
+    assert photo_preview.evaluate("(img) => img.complete && img.naturalWidth > 0")
     page.get_by_role("button", name="Agregar teléfono").click()
     page.locator("#phone-items input").nth(2).fill(phone_edit)
     page.get_by_role("button", name="Quitar teléfono 2").click()
@@ -129,6 +176,26 @@ with sync_playwright() as playwright:
     assert page.get_by_text(phone_edit).is_visible()
     assert page.get_by_text(email_one).is_visible()
     assert page.get_by_text(email_edit).is_visible()
+    assert context.request.get(photo_url).body() == stored_photo_one
+
+    page.goto(f"{base_url}/Contacts/Edit/{contact_id}")
+    page.wait_for_load_state("networkidle")
+    page.locator('input[type="file"]').set_input_files(
+        {"name": "reemplazo.png", "mimeType": "image/png", "buffer": photo_two}
+    )
+    page.wait_for_function("document.querySelector('img.photo-preview-image').complete && document.querySelector('img.photo-preview-image').naturalWidth > 0")
+    page.locator('input[type="file"]').set_input_files([])
+    assert page.locator("img.photo-preview-image").get_attribute("src").endswith(f"/Contacts/Photo/{contact_id}")
+    page.locator('input[type="file"]').set_input_files(
+        {"name": "reemplazo.png", "mimeType": "image/png", "buffer": photo_two}
+    )
+    page.wait_for_function("document.querySelector('img.photo-preview-image').complete && document.querySelector('img.photo-preview-image').naturalWidth > 0")
+    page.get_by_role("button", name="Guardar cambios").click()
+    page.wait_for_load_state("networkidle")
+    replaced_photo_response = context.request.get(photo_url)
+    assert replaced_photo_response.status == 200
+    assert replaced_photo_response.body() != stored_photo_one
+    assert page.locator("img.contact-photo").evaluate("(img) => img.complete && img.naturalWidth > 0")
 
     page.goto(f"{base_url}/Contacts?q={test_dni}&category=Both")
     page.wait_for_load_state("networkidle")
@@ -151,7 +218,8 @@ with sync_playwright() as playwright:
     assert page.url.endswith("/Contacts")
     assert page.get_by_role("status").get_by_text("Contacto eliminado.").is_visible()
     assert context.request.get(f"{base_url}/Contacts/Details/{contact_id}").status == 404
+    assert context.request.get(photo_url).status == 404
 
     assert not page_errors, "Browser raised JavaScript page errors."
-    print("Browser checks passed: auth redirect, HTTP routes, anti-forgery, CRUD, media reindexing, validation, search/filter, mobile layout.")
+    print("Browser checks passed: auth redirect, protected photo route, HTTP routes, anti-forgery, CRUD, media reindexing, photo upload/replacement/retention/deletion, validation, search/filter, mobile layout.")
     browser.close()

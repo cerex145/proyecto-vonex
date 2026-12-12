@@ -10,11 +10,18 @@
         <div>
             <a class="back-link" asp-page="./Details" asp-route-id="@Model.ContactId">Volver al detalle</a>
             <h1 id="page-title">Editar contacto</h1>
-            <p>Actualiza los datos de esta ficha.</p>
+            @if (Model.HasPhoto)
+            {
+                <p>La foto actual se conserva si no seleccionas otra.</p>
+            }
+            else
+            {
+                <p>Esta ficha aún no tiene foto. Puedes agregarla ahora.</p>
+            }
         </div>
     </header>
 
-    <form method="post" asp-route-id="@Model.ContactId" class="contact-form">
+    <form method="post" enctype="multipart/form-data" asp-route-id="@Model.ContactId" class="contact-form">
         <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
 
         <div class="form-grid">
@@ -45,6 +52,45 @@
                 <span id="Input_Category-error" asp-validation-for="Input.Category" class="field-validation-error" aria-live="polite"></span>
             </div>
         </div>
+
+        <section class="media-section" aria-labelledby="photo-title">
+            <div class="section-heading">
+                <div>
+                    <h2 id="photo-title">Fotografía</h2>
+                    @if (Model.HasPhoto)
+                    {
+                        <p>Reemplaza la foto si lo necesitas. Se conserva si no eliges otra.</p>
+                    }
+                    else
+                    {
+                        <p>Selecciona una foto para agregarla a esta ficha.</p>
+                    }
+                </div>
+            </div>
+            <div class="photo-editor" data-photo-editor>
+                <div class="photo-preview">
+                    @if (Model.HasPhoto)
+                    {
+                        <img class="photo-preview-image" data-photo-preview-image
+                             src="@Url.Page("./Photo", new { id = Model.ContactId })"
+                             alt="Foto actual del contacto" />
+                        <span class="photo-preview-placeholder" data-photo-placeholder hidden>Sin foto guardada</span>
+                    }
+                    else
+                    {
+                        <span class="photo-preview-placeholder" data-photo-placeholder>Sin foto guardada</span>
+                        <img class="photo-preview-image" data-photo-preview-image alt="Vista previa de la foto seleccionada" hidden />
+                    }
+                </div>
+                <div class="form-field">
+                    <label asp-for="Input.Photo">Reemplazar foto (opcional)</label>
+                    <input asp-for="Input.Photo" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+                           aria-describedby="Input_Photo-hint Input_Photo-error" data-photo-input />
+                    <span id="Input_Photo-hint" class="field-hint">JPEG o PNG. Máximo 5 MiB y 2048 × 2048 píxeles.</span>
+                    <span id="Input_Photo-error" asp-validation-for="Input.Photo" class="field-validation-error" aria-live="polite"></span>
+                </div>
+            </div>
+        </section>
 
         <section class="media-section" aria-labelledby="phones-title" data-contact-collection
                  data-prefix="Input.Phones" data-label="Teléfono" data-kind="tel">
@@ -107,4 +153,5 @@
 
 @section Scripts {
     <script src="~/js/contact-fields.js" asp-append-version="true"></script>
+    <script src="~/js/contact-photo.js" asp-append-version="true"></script>
 }

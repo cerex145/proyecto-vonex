@@ -12,6 +12,7 @@ public sealed class ContactInput
     public ContactCategory? Category { get; set; }
     public List<string?> Phones { get; set; } = [];
     public List<string?> Emails { get; set; } = [];
+    public IFormFile? Photo { get; set; }
 
     internal Contact? ToContact(ModelStateDictionary modelState)
     {

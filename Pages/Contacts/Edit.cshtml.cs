@@ -6,9 +6,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HncContacts.Pages.Contacts;
 
+[RequestSizeLimit(PhotoUpload.MaximumRequestBytes)]
 public sealed class EditModel(ApplicationDbContext db) : PageModel
 {
     public int ContactId { get; private set; }
+    public bool HasPhoto { get; private set; }
 
     [BindProperty]
     public ContactInput Input { get; set; } = new();
@@ -22,6 +24,7 @@ public sealed class EditModel(ApplicationDbContext db) : PageModel
         }
 
         ContactId = id;
+        HasPhoto = await db.ContactPhotos.AnyAsync(photo => photo.ContactId == id, HttpContext.RequestAborted);
         Input = new ContactInput
         {
             FirstNames = contact.FirstNames,
@@ -39,9 +42,10 @@ public sealed class EditModel(ApplicationDbContext db) : PageModel
         ContactId = id;
         var cancellationToken = HttpContext.RequestAborted;
         var changes = Input.ToContact(ModelState);
-        if (changes is null)
+        var replacement = await PhotoUpload.ReadAsync(Input.Photo, required: false, ModelState, cancellationToken);
+        if (changes is null || !ModelState.IsValid)
         {
-            return await db.Contacts.AnyAsync(contact => contact.Id == id, cancellationToken) ? Page() : NotFound();
+            return await RedisplayAsync(id, cancellationToken);
         }
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -60,13 +64,39 @@ public sealed class EditModel(ApplicationDbContext db) : PageModel
         contact.Category = changes.Category;
         ApplyPhones(contact, changes.Phones);
         ApplyEmails(contact, changes.Emails);
+        if (replacement is not null)
+        {
+            var photo = await db.ContactPhotos.FindAsync([id], cancellationToken);
+            if (photo is null)
+            {
+                contact.Photo = replacement;
+            }
+            else
+            {
+                photo.Content = replacement.Content;
+                photo.ContentType = replacement.ContentType;
+                photo.UpdatedAtUtc = replacement.UpdatedAtUtc;
+            }
+        }
 
         if (!await ContactChanges.TrySaveAsync(db, ModelState, cancellationToken))
         {
-            return Page();
+            return await RedisplayAsync(id, cancellationToken);
         }
         await transaction.CommitAsync(cancellationToken);
         return RedirectToPage("./Details", new { id });
+    }
+
+    private async Task<IActionResult> RedisplayAsync(int id, CancellationToken cancellationToken)
+    {
+        var hasPhoto = await db.Contacts.Where(contact => contact.Id == id)
+            .Select(contact => (bool?)(contact.Photo != null)).SingleOrDefaultAsync(cancellationToken);
+        if (hasPhoto is null)
+        {
+            return NotFound();
+        }
+        HasPhoto = hasPhoto.Value;
+        return Page();
     }
 
     private static void ApplyPhones(Contact contact, ICollection<ContactPhone> changes)
