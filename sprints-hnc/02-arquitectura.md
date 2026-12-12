@@ -6,7 +6,7 @@
 
 ## Reparto de trabajo
 
-- **Copilot:** definió el modelo, las restricciones y la decisión de stack; implementó el scaffold y dejó evidencia de build/migración en el commit `5288412`.
+- **Copilot:** definió el modelo, las restricciones y la decisión de stack; implementó el scaffold y dejó evidencia de build/migración en el commit `28f8a8c`.
 - **Codex:** este sprint está cerrado; no recrear el scaffold ni las migraciones. Leer el esquema existente y usarlo como base para el Sprint 3.
 - **la persona responsable:** aprobó la fuente resumida de forma provisional; la decisión final de alcance sigue suya.
 
