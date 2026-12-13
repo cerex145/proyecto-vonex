@@ -41,6 +41,18 @@ La aplicación de demo abre `https://localhost:7267/`. `seed-demo` aplica las mi
 
 Para pruebas aisladas, define `HNC_DEMO_ROOT` con una ruta absoluta fuera del repositorio antes de ejecutar cualquiera de los tres comandos; los comandos de carga, aprovisionamiento y arranque usan esa misma raíz. El modo demo mantiene su base y cookie separadas del modo normal.
 
+### Recorrido de la demo
+
+1. Inicia sesión con la cuenta sintética que aprovisionaste. En el directorio, combina la búsqueda con el filtro de tipo y usa **Limpiar filtros** para volver a todas las fichas.
+2. Abre **Taller Horizonte** y **Estudio Brújula** para revisar la fotografía, los datos propios y el aviso de medios compartidos.
+3. Crea una ficha ficticia con foto y varios medios. Edítala, reemplaza la foto y elimina la ficha. Consulta las tres acciones en **Bitácora** y comprueba que la baja conserva la referencia de la ficha.
+
+[Directorio de la demo a 1365 × 900](sprints-hnc/evidencia-frontend/directorio-escritorio.png) · [Directorio de la demo a 360 × 800](sprints-hnc/evidencia-frontend/directorio-movil.png)
+
+### Acceso de la versión
+
+La versión usa correo y contraseña con cuentas aprovisionadas por el equipo. La decisión sobre Google se revisará si surge la necesidad de iniciar sesión con cuentas gestionadas de Google Workspace.
+
 ## Arquitectura y reglas de datos
 
 - Monolito en un proyecto ASP.NET Core 10 Razor Pages, con EF Core/Identity 10.0.16 y SQLite.
@@ -102,6 +114,7 @@ $secure = Read-Host "Contraseña temporal de prueba" -AsSecureString
 $pointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
 try {
     $env:HNC_TEST_PASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($pointer)
+    python tests\HncContacts.Tests\login_check.py
     python tests\HncContacts.Tests\browser_check.py
 }
 finally {
@@ -121,6 +134,14 @@ Remove-Item -LiteralPath $testDir -Recurse -Force
 El segundo comando elimina solo la carpeta temporal `$testDir` creada en la primera terminal; no lo apuntes a otra ruta. El recorrido Chromium verifica los flujos funcionales. Una prueba separada de sesión en Sprint 7 reabrió Chromium y reinició la aplicación mientras la cookie seguía vigente. Duró segundos: no se esperaron 24 horas ni se midió el transcurso real de los siete días. No ejecutes estas pruebas contra la base de desarrollo ni uses credenciales reales.
 
 La reproducción limpia del commit `89ebdfc0aada729dcf5e3c595f305294b9874142` usó .NET SDK 10.0.405: restauró dependencias y herramientas, compiló con 0 advertencias y errores, aplicó migraciones a SQLite nueva y pasó 21 pruebas. Chromium y la prueba HTTP con 51 eventos también pasaron. La sesión sobrevivió a reabrir el navegador y reiniciar la aplicación; se comprobaron bloqueo tras cinco fallos, antifalsificación, cierre de sesión y el límite de la cookie copiada descrito arriba. La prueba duró segundos, no 24 horas. Los resultados detallados y los pendientes humanos están en `sprints-hnc/07-entrega.md`.
+
+### Verificación de la versión de interfaz
+
+Una extracción limpia de `18551ff` con .NET SDK 10.0.405 restauró las dependencias y `dotnet-ef`, compiló sin advertencias ni errores, aplicó las migraciones a una SQLite nueva y pasó las 22 pruebas .NET. `demo_check.py` aprovisionó una cuenta sintética, verificó las 20 fichas en la base aislada y comprobó que volver a ejecutar la carga conserva los registros y la base normal.
+
+En Chromium, `login_check.py` y `browser_check.py` verificaron el salto al contenido, el menú a 360 px con una cuenta larga y el recorrido de formularios, ficha y bitácora. La bitácora paginó 51 eventos y conservó la referencia de la ficha eliminada. Las páginas de gestión de cuenta probadas cargaron jQuery y sus validadores sin errores. En la revisión final, los controles del filtro quedaron alineados en escritorio y el mensaje siguió visible al consultar una categoría inválida.
+
+En el Directorio a 360 px, con caché desactivada, Chromium pasó de seis recursos CSS y JavaScript y 428 076 bytes transferidos en `2004f13` a cuatro recursos y 339 789 bytes en `18551ff`. El Directorio dejó de descargar jQuery y el script vacío `site.js`; el área de Identity sigue cargando jQuery para su validación.
 
 ## Uso de agentes y revisión
 

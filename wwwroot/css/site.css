@@ -311,6 +311,10 @@ main.container {
   font-weight: 630;
 }
 
+#Category-error:empty {
+  display: none;
+}
+
 .directory-filters input,
 .directory-filters select,
 .form-field input,
