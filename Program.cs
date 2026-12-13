@@ -2,19 +2,64 @@ using HncContacts.Access;
 using HncContacts.Data;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
-var provisionUser = args.Length > 0 && args[0] == "provision-user";
-if (provisionUser && args.Length != 2)
+var seedDemo = args.FirstOrDefault() == "seed-demo";
+var demo = args.FirstOrDefault() == "demo";
+var useDemo = seedDemo || demo;
+var commandArgs = demo ? args[1..] : args;
+var provisionUser = commandArgs.FirstOrDefault() == "provision-user";
+if ((seedDemo && args.Length != 1) || (demo && commandArgs.Length > 0 && !provisionUser)
+    || (provisionUser && commandArgs.Length != 2))
 {
-    Console.Error.WriteLine("Uso: dotnet run --project HncContacts.csproj -- provision-user <correo>");
+    Console.Error.WriteLine("Comandos: seed-demo, demo, demo provision-user <correo>, provision-user <correo>.");
     return 1;
 }
 
-var builder = WebApplication.CreateBuilder(provisionUser ? [] : args);
+var builder = useDemo
+    ? WebApplication.CreateBuilder(new WebApplicationOptions { Args = [], EnvironmentName = Environments.Development })
+    : WebApplication.CreateBuilder(provisionUser ? [] : args);
 
-// Add services to the container.
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+if (useDemo)
+{
+    string demoPath;
+    try
+    {
+        demoPath = DemoDatabase.GetPath(builder.Environment.ContentRootPath);
+    }
+    catch (InvalidOperationException exception)
+    {
+        Console.Error.WriteLine(exception.Message);
+        return 1;
+    }
+    if (seedDemo)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(demoPath)!);
+    }
+    else if (!File.Exists(demoPath))
+    {
+        Console.Error.WriteLine("Ejecuta seed-demo para crear la base de demostración.");
+        return 1;
+    }
+
+    connectionString = new SqliteConnectionStringBuilder
+    {
+        DataSource = demoPath,
+        Mode = seedDemo ? SqliteOpenMode.ReadWriteCreate : SqliteOpenMode.ReadWrite
+    }.ToString();
+    if (!seedDemo && !provisionUser)
+    {
+        builder.WebHost.ConfigureKestrel(options =>
+            options.ListenLocalhost(DemoDatabase.Port, endpoint => endpoint.UseHttps()));
+    }
+}
+
+if (connectionString is null)
+{
+    throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
+}
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlite(connectionString));
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
@@ -28,10 +73,10 @@ builder.Services.AddDefaultIdentity<IdentityUser>(options =>
         options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
     })
     .AddEntityFrameworkStores<ApplicationDbContext>();
-builder.Services.AddDataProtection().SetApplicationName("HncContacts");
+builder.Services.AddDataProtection().SetApplicationName(useDemo ? "HncContacts-Demo" : "HncContacts");
 builder.Services.ConfigureApplicationCookie(options =>
 {
-    options.Cookie.Name = "__Host-HncContacts";
+    options.Cookie.Name = useDemo ? "__Host-HncContacts-Demo" : "__Host-HncContacts";
     options.Cookie.Path = "/";
     options.Cookie.HttpOnly = true;
     options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
@@ -58,10 +103,21 @@ builder.Services.AddRazorPages(options =>
 });
 
 await using var app = builder.Build();
+if (seedDemo)
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+    var inserted = await DemoDatabase.SeedAsync(db);
+    Console.WriteLine(inserted == 0
+        ? "La base demo ya tiene contactos. Se conservaron sus fichas."
+        : $"Contactos sintéticos creados: {inserted}.");
+    Console.WriteLine($"Base de demostración: {db.Database.GetDbConnection().DataSource}");
+    return 0;
+}
 if (provisionUser)
 {
     await using var scope = app.Services.CreateAsyncScope();
-    return await UserProvisioning.RunAsync(scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>(), args[1]);
+    return await UserProvisioning.RunAsync(scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>(), commandArgs[1]);
 }
 
 // Configure the HTTP request pipeline.

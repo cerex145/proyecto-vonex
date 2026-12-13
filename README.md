@@ -27,6 +27,20 @@ La aplicación usa el perfil `https`: abre `https://localhost:7167/`. Mientras s
 
 El registro público de cuentas no está habilitado. Ejecuta `provision-user` una vez antes de iniciar la aplicación y escribe una contraseña dos veces cuando el comando la solicite. Usa una cuenta y datos sintéticos; no guardes contraseñas ni datos reales en el repositorio.
 
+## Demostración local
+
+La demostración usa una base independiente en `%LOCALAPPDATA%\HncContacts\Demo\hnc-demo.db`; no lee ni modifica la base normal `app.db`. Ejecuta la carga de forma explícita, aprovisiona una cuenta ficticia mediante el flujo existente e inicia el modo demo:
+
+```powershell
+dotnet run --project HncContacts.csproj --no-launch-profile -- seed-demo
+dotnet run --project HncContacts.csproj --no-launch-profile -- demo provision-user demo@example.test
+dotnet run --project HncContacts.csproj --no-launch-profile -- demo
+```
+
+La aplicación de demo abre `https://localhost:7267/`. `seed-demo` aplica las migraciones y carga 20 fichas sintéticas de las tres categorías solo si la tabla de contactos está vacía; incluye medios adicionales, una coincidencia deliberada de teléfono y correo entre dos fichas, y gráficos generados en PNG y JPEG. Volver a ejecutar la carga no duplica ni reemplaza fichas existentes. La cuenta no se crea con la carga: aprovisiónala con una contraseña local cuando se solicite y no la guardes en el repositorio. Para recorrer la interfaz, busca `Taller Horizonte` y `Estudio Brújula`: ambas fichas muestran el aviso de medios compartidos y tienen imágenes PNG y JPEG, respectivamente.
+
+Para pruebas aisladas, define `HNC_DEMO_ROOT` con una ruta absoluta fuera del repositorio antes de ejecutar cualquiera de los tres comandos; los comandos de carga, aprovisionamiento y arranque usan esa misma raíz. El modo demo mantiene su base y cookie separadas del modo normal.
+
 ## Arquitectura y reglas de datos
 
 - Monolito en un proyecto ASP.NET Core 10 Razor Pages, con EF Core/Identity 10.0.16 y SQLite.
@@ -52,6 +66,13 @@ Pruebas automatizadas:
 
 ```powershell
 dotnet test tests\HncContacts.Tests\HncContacts.Tests.csproj
+```
+
+La prueba de la demo crea datos y una cuenta sintéticos en una carpeta temporal, verifica que una base regular centinela no cambie y recorre el directorio y las fotos en Chromium. Requiere una compilación previa, Playwright/Chromium instalado y el puerto 7267 libre:
+
+```powershell
+dotnet build HncContacts.csproj
+python tests\HncContacts.Tests\demo_check.py
 ```
 
 El recorrido Chromium usa Python, Playwright y Chromium. Instala Playwright y el navegador de prueba una vez:
