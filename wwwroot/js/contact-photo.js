@@ -3,10 +3,12 @@
         const input = editor.querySelector("[data-photo-input]");
         const preview = editor.querySelector("[data-photo-preview-image]");
         const placeholder = editor.querySelector("[data-photo-placeholder]");
+        const status = editor.querySelector("[data-photo-status]");
         const originalSource = preview.getAttribute("src");
         const originalAlt = preview.alt;
         const originalPreviewHidden = preview.hidden;
         const originalPlaceholderHidden = placeholder.hidden;
+        const originalStatus = status.textContent;
         let objectUrl;
 
         input.addEventListener("change", () => {
@@ -22,6 +24,7 @@
                 preview.alt = originalAlt;
                 preview.hidden = originalPreviewHidden;
                 placeholder.hidden = originalPlaceholderHidden;
+                status.textContent = originalStatus;
                 return;
             }
 
@@ -33,6 +36,7 @@
             preview.alt = "Vista previa de la foto seleccionada";
             preview.hidden = false;
             placeholder.hidden = true;
+            status.textContent = "Archivo seleccionado. El servidor comprobará el formato y el tamaño al guardar.";
         });
 
         window.addEventListener("pagehide", () => {

@@ -31,6 +31,8 @@
         if (addButton) {
             const collection = addButton.closest("[data-contact-collection]");
             const list = collection.querySelector("[data-contact-items]");
+            const labelText = collection.dataset.label;
+            const status = collection.querySelector("[data-contact-status]");
             const row = document.createElement("div");
             const field = document.createElement("div");
             const label = document.createElement("label");
@@ -57,6 +59,7 @@
             row.append(field, remove);
             list.append(row);
             updateRows(collection);
+            status.textContent = `${labelText} ${list.querySelectorAll("[data-contact-row]").length} agregado.`;
             list.lastElementChild.querySelector("input").focus();
             return;
         }
@@ -69,9 +72,12 @@
             const currentIndex = rows.indexOf(row);
             const nextRow = rows[currentIndex + 1] || rows[currentIndex - 1];
             const add = collection.querySelector("[data-add-contact-item]");
+            const status = collection.querySelector("[data-contact-status]");
+            const removedLabel = row.querySelector("label").textContent;
 
             row.remove();
             updateRows(collection);
+            status.textContent = `${removedLabel} quitado.`;
             (nextRow?.querySelector("input") || add).focus();
         }
     });

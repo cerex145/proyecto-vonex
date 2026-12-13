@@ -81,6 +81,8 @@ with sync_playwright() as playwright:
 
     page.goto(f"{base_url}/Contacts/Create")
     page.wait_for_load_state("networkidle")
+    page.set_viewport_size({"width": 360, "height": 800})
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
     assert page.locator("#phone-items input").count() == 1
     assert page.locator("#email-items input").count() == 1
 
@@ -92,26 +94,39 @@ with sync_playwright() as playwright:
     page.locator("#email-items input").nth(0).fill(email_one)
 
     page.get_by_role("button", name="Agregar teléfono").click()
+    phone_status = page.locator('section[aria-labelledby="phones-title"] [data-contact-status]')
+    assert phone_status.inner_text() == "Teléfono 2 agregado."
+    assert page.evaluate("document.activeElement?.id === 'Input_Phones_1'")
     page.locator("#phone-items input").nth(1).fill(phone_two)
     page.get_by_role("button", name="Agregar teléfono").click()
+    assert phone_status.inner_text() == "Teléfono 3 agregado."
     page.locator("#phone-items input").nth(2).fill(phone_three)
     page.get_by_role("button", name="Quitar teléfono 2").click()
+    assert phone_status.inner_text() == "Teléfono 2 quitado."
+    assert page.evaluate("document.activeElement?.id === 'Input_Phones_1'")
     phone_inputs = page.locator("#phone-items input")
     assert phone_inputs.count() == 2
     assert phone_inputs.nth(1).get_attribute("name") == "Input.Phones[1]"
     assert phone_inputs.nth(1).input_value() == "900000003"
 
     page.get_by_role("button", name="Agregar correo").click()
+    email_status = page.locator('section[aria-labelledby="emails-title"] [data-contact-status]')
+    assert email_status.inner_text() == "Correo 2 agregado."
     page.locator("#email-items input").nth(1).fill(email_two)
     page.get_by_role("button", name="Agregar correo").click()
+    assert email_status.inner_text() == "Correo 3 agregado."
     page.locator("#email-items input").nth(2).fill(email_three)
     page.get_by_role("button", name="Quitar correo 2").click()
+    assert email_status.inner_text() == "Correo 2 quitado."
     email_inputs = page.locator("#email-items input")
     assert email_inputs.count() == 2
     assert email_inputs.nth(1).get_attribute("name") == "Input.Emails[1]"
     assert email_inputs.nth(1).input_value() == "tres@example.test"
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
 
     photo_input = page.locator('input[type="file"]')
+    photo_status = page.locator("[data-photo-status]")
+    assert photo_status.inner_text() == "Aún no se ha seleccionado una foto."
     assert photo_input.get_attribute("required") is not None
     photo_input.evaluate("(input) => input.removeAttribute('required')")
     page.get_by_role("button", name="Guardar contacto").click()
@@ -133,6 +148,7 @@ with sync_playwright() as playwright:
     assert phone_error.is_visible()
     assert "móvil peruano" in phone_error.inner_text()
     assert page.locator("#Input_Photo-error").is_visible()
+    assert photo_status.inner_text() == "Aún no se ha seleccionado una foto."
     assert page.locator("#phone-items input").nth(1).input_value() == "800000003"
 
     page.locator("#phone-items input").nth(1).fill("900000003")
@@ -140,6 +156,7 @@ with sync_playwright() as playwright:
     page.locator('input[type="file"]').set_input_files(
         {"name": "foto.png", "mimeType": "image/png", "buffer": photo_one}
     )
+    assert photo_status.inner_text() == "Archivo seleccionado. El servidor comprobará el formato y el tamaño al guardar."
     page.get_by_role("button", name="Guardar contacto").click()
     page.wait_for_load_state("networkidle")
     if "/Contacts/Details/" not in page.url:
@@ -195,9 +212,12 @@ with sync_playwright() as playwright:
 
     page.goto(f"{base_url}/Contacts/Edit/{contact_id}")
     page.wait_for_load_state("networkidle")
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
     assert page.get_by_label("Nombres").input_value() == "Prueba"
     assert page.locator("#phone-items input").nth(1).input_value() == phone_three
     assert page.locator("#email-items input").nth(1).input_value() == email_three
+    edit_photo_status = page.locator("[data-photo-status]")
+    assert edit_photo_status.inner_text() == "La foto actual se conservará."
     photo_preview = page.locator("img.photo-preview-image")
     assert photo_preview.is_visible()
     assert photo_preview.evaluate("(img) => img.complete && img.naturalWidth > 0")
@@ -234,7 +254,9 @@ with sync_playwright() as playwright:
         {"name": "reemplazo.png", "mimeType": "image/png", "buffer": photo_two}
     )
     page.wait_for_function("document.querySelector('img.photo-preview-image').complete && document.querySelector('img.photo-preview-image').naturalWidth > 0")
+    assert edit_photo_status.inner_text() == "Archivo seleccionado. El servidor comprobará el formato y el tamaño al guardar."
     page.locator('input[type="file"]').set_input_files([])
+    assert edit_photo_status.inner_text() == "La foto actual se conservará."
     assert page.locator("img.photo-preview-image").get_attribute("src").endswith(f"/Contacts/Photo/{contact_id}")
     page.locator('input[type="file"]').set_input_files(
         {"name": "reemplazo.png", "mimeType": "image/png", "buffer": photo_two}
@@ -285,6 +307,9 @@ with sync_playwright() as playwright:
     page.wait_for_load_state("networkidle")
     assert page.get_by_role("heading", name="Eliminar contacto").is_visible()
     assert page.get_by_text("¿Quieres eliminar la ficha de Prueba Directorio?").is_visible()
+    assert page.get_by_text(
+        "También se eliminarán sus teléfonos, correos y fotografía. Esta acción no se puede deshacer."
+    ).is_visible()
     assert context.request.post(f"{base_url}/Contacts/Delete/{contact_id}", data={}).status == 400
     assert context.request.get(f"{base_url}/Contacts/Details/{contact_id}").status == 200
 

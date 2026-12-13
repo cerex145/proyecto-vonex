@@ -552,6 +552,12 @@ main.container {
   gap: 1.1rem 1.35rem;
 }
 
+.form-section {
+  margin-top: 1.75rem;
+  border-top: 1px solid var(--line);
+  padding-top: 1.25rem;
+}
+
 .media-section {
   margin-top: 2rem;
   border-top: 1px solid var(--line);
