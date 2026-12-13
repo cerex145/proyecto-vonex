@@ -1,22 +1,35 @@
 ﻿@using Microsoft.AspNetCore.Identity
 @inject SignInManager<IdentityUser> SignInManager
 
-<ul class="navbar-nav">
+@{
+    var currentArea = ViewContext.RouteData.Values["area"]?.ToString();
+    var currentPage = ViewContext.RouteData.Values["page"]?.ToString();
+    var isAccountPage = currentArea == "Identity"
+        && currentPage?.StartsWith("/Account/Manage/", StringComparison.OrdinalIgnoreCase) == true;
+    var isLoginPage = currentArea == "Identity"
+        && currentPage?.Equals("/Account/Login", StringComparison.OrdinalIgnoreCase) == true;
+}
+
+<ul class="navbar-nav account-navigation">
 @if (SignInManager.IsSignedIn(User))
 {
     <li class="nav-item">
-        <a class="nav-link" asp-area="Identity" asp-page="/Account/Manage/Index" title="Administrar cuenta">Cuenta: @User.Identity?.Name</a>
+        <a class="nav-link account-link @(isAccountPage ? "is-current" : null)"
+           aria-current="@(isAccountPage ? (currentPage == "/Account/Manage/Index" ? "page" : "location") : null)"
+           asp-area="Identity" asp-page="/Account/Manage/Index" title="Administrar cuenta">Cuenta: @User.Identity?.Name</a>
     </li>
     <li class="nav-item">
         <form asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Page("/Index", new { area = "" })">
-            <button type="submit" class="nav-link btn btn-link">Cerrar sesión</button>
+            <button type="submit" class="nav-link account-signout btn btn-link">Cerrar sesión</button>
         </form>
     </li>
 }
 else
 {
     <li class="nav-item">
-        <a class="nav-link" asp-area="Identity" asp-page="/Account/Login">Iniciar sesión</a>
+        <a class="nav-link account-link @(isLoginPage ? "is-current" : null)"
+           aria-current="@(isLoginPage ? "page" : null)"
+           asp-area="Identity" asp-page="/Account/Login">Iniciar sesión</a>
     </li>
 }
 </ul>

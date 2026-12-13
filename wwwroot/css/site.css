@@ -100,19 +100,80 @@ select:focus-visible {
   border-bottom: 1px solid var(--line);
 }
 
+.app-navigation-inner {
+  min-height: 4.5rem;
+}
+
 .app-navigation .navbar-brand {
   color: var(--ink);
   font-weight: 750;
   letter-spacing: -0.035em;
 }
 
-.app-navigation .nav-link {
+.app-navigation .navbar-toggler {
+  border-color: var(--line);
+}
+
+.app-navigation .navbar-toggler:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+  box-shadow: none;
+}
+
+.primary-navigation {
+  gap: 0.25rem;
+}
+
+.app-navigation .primary-navigation .nav-link {
+  display: inline-flex;
+  min-height: 4.5rem;
+  align-items: center;
+  border-bottom: 2px solid transparent;
+  padding: 0.65rem 0.8rem;
   color: var(--muted);
 }
 
 .app-navigation .nav-link:hover,
 .app-navigation .nav-link:focus-visible {
   color: var(--accent);
+}
+
+.app-navigation .nav-link:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+  box-shadow: none;
+}
+
+.app-navigation .nav-link.is-current {
+  border-color: var(--accent);
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.account-navigation {
+  align-items: center;
+  gap: 0.2rem;
+  margin-left: auto;
+}
+
+.account-navigation form {
+  margin: 0;
+}
+
+.app-navigation .account-signout {
+  color: var(--muted);
+}
+
+.app-navigation .account-signout:hover,
+.app-navigation .account-signout:focus-visible {
+  color: var(--accent);
+}
+
+.account-link {
+  max-width: min(20rem, 34vw);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 main.container {
@@ -755,6 +816,66 @@ main.container {
 
   .confirmation-summary {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .app-navigation-inner {
+    padding-block: 0.35rem;
+  }
+
+  .app-navigation .navbar-collapse {
+    flex-basis: 100%;
+    min-width: 0;
+    margin-top: 0.35rem;
+    border-top: 1px solid var(--line);
+    padding-top: 0.4rem;
+  }
+
+  .primary-navigation {
+    gap: 0;
+    width: 100%;
+  }
+
+  .app-navigation .primary-navigation .nav-link,
+  .app-navigation .account-navigation .nav-link {
+    width: 100%;
+    min-height: 2.85rem;
+    justify-content: flex-start;
+    border: 0;
+    border-left: 3px solid transparent;
+    padding: 0.6rem 0.75rem;
+  }
+
+  .app-navigation .primary-navigation .nav-link.is-current,
+  .app-navigation .account-navigation .nav-link.is-current {
+    border-left-color: var(--accent);
+    background: var(--page);
+  }
+
+  .account-navigation {
+    align-items: stretch;
+    gap: 0;
+    width: 100%;
+    min-width: 0;
+    margin: 0.45rem 0 0;
+    border-top: 1px solid var(--line);
+    padding-top: 0.4rem;
+  }
+
+  .account-navigation > .nav-item {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .account-navigation form {
+    width: 100%;
+  }
+
+  .account-link {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
   }
 }
 

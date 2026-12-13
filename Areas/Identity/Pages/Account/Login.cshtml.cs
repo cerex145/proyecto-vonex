@@ -24,17 +24,18 @@ public class LoginModel(SignInManager<IdentityUser> signInManager) : PageModel
 
         var result = await signInManager.PasswordSignInAsync(
             Input.Email.Trim(), Input.Password, isPersistent: true, lockoutOnFailure: true);
+        var destination = Url.IsLocalUrl(ReturnUrl) ? ReturnUrl! : Url.Content("~/Contacts");
 
         if (result.Succeeded)
         {
-            return LocalRedirect(Url.IsLocalUrl(ReturnUrl) ? ReturnUrl! : Url.Content("~/"));
+            return LocalRedirect(destination);
         }
 
         if (result.RequiresTwoFactor)
         {
             return RedirectToPage("./LoginWith2fa", new
             {
-                ReturnUrl = Url.IsLocalUrl(ReturnUrl) ? ReturnUrl : null,
+                ReturnUrl = destination,
                 RememberMe = true
             });
         }

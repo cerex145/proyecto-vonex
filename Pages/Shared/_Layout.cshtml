@@ -12,23 +12,34 @@
 <body>
     <a class="skip-link" href="#main-content">Saltar al contenido</a>
     <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light app-navigation">
-            <div class="container">
+        <nav class="navbar navbar-expand-md app-navigation" aria-label="Navegación principal">
+            <div class="container app-navigation-inner">
                 <a class="navbar-brand" asp-area="" asp-page="/Index">HNC</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent"
                         aria-expanded="false" aria-label="Abrir navegación">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
+                <div class="navbar-collapse collapse" id="navbarSupportedContent">
+                    @{
+                        var currentPage = ViewContext.RouteData.Values["page"]?.ToString();
+                        var inContacts = currentPage?.StartsWith("/Contacts/", StringComparison.OrdinalIgnoreCase) == true;
+                        var inAudit = currentPage?.StartsWith("/Audit/", StringComparison.OrdinalIgnoreCase) == true;
+                    }
+                    <ul class="navbar-nav primary-navigation" aria-label="Secciones">
                         <li class="nav-item">
-                            <a class="nav-link" asp-area="" asp-page="/Contacts/Index">Directorio</a>
+                            <a class="nav-link @(inContacts ? "is-current" : null)"
+                               aria-current="@(currentPage == "/Contacts/Index" ? "page" : inContacts ? "location" : null)"
+                               asp-area="" asp-page="/Contacts/Index">Directorio</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" asp-area="" asp-page="/Audit/Index">Bitácora</a>
+                            <a class="nav-link @(inAudit ? "is-current" : null)"
+                               aria-current="@(currentPage == "/Audit/Index" ? "page" : inAudit ? "location" : null)"
+                               asp-area="" asp-page="/Audit/Index">Bitácora</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" asp-area="" asp-page="/Privacy">Privacidad</a>
+                            <a class="nav-link @(currentPage == "/Privacy" ? "is-current" : null)"
+                               aria-current="@(currentPage == "/Privacy" ? "page" : null)"
+                               asp-area="" asp-page="/Privacy">Privacidad</a>
                         </li>
                     </ul>
                     <partial name="_LoginPartial" />

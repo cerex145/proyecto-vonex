@@ -149,8 +149,82 @@ def check_field_errors(page):
 
 
 def expect_path(page, path):
-    page.wait_for_url(lambda url: urlsplit(url).path == path)
+    page.wait_for_url(lambda url: urlsplit(url).path == path, wait_until="networkidle")
     assert page.url.startswith(BASE_URL + "/")
+
+
+def check_page_width(page):
+    path = urlsplit(page.url).path
+    width = page.viewport_size["width"]
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), f"{path}: desbordamiento a {width} px."
+
+
+def open_mobile_navigation(page):
+    page.wait_for_load_state("networkidle")
+    check_page_width(page)
+    toggle = page.get_by_role("button", name="Abrir navegación", exact=True)
+    menu_id = toggle.get_attribute("aria-controls")
+    assert menu_id
+    menu = page.locator(f"[id='{menu_id}']")
+    expect(menu).to_have_count(1)
+    expect(toggle).to_have_attribute("aria-expanded", "false")
+    for _ in range(3):  # Skip link, brand, then menu toggle.
+        page.keyboard.press("Tab")
+    check_visible_focus(toggle, "Foco de Abrir navegación")
+    page.keyboard.press("Enter")
+    expect(toggle).to_have_attribute("aria-expanded", "true")
+    expect(menu).to_have_class(re.compile(r"\bshow\b"))
+    check_page_width(page)
+    return menu
+
+
+def check_mobile_navigation(page):
+    menu = open_mobile_navigation(page)
+    directory = menu.get_by_role("link", name="Directorio", exact=True)
+    expect(directory).to_have_attribute("aria-current", "page")
+    page.keyboard.press("Tab")
+    directory_focus = check_visible_focus(directory, "Foco de Directorio")
+    directory_contrast = check_contrast(directory, "Enlace Directorio")
+    page.keyboard.press("Tab")
+    audit = menu.get_by_role("link", name="Bitácora", exact=True)
+    audit_focus = check_visible_focus(audit, "Foco de Bitácora")
+    audit_contrast = check_contrast(audit, "Enlace Bitácora")
+    print(f"Navegación a 360 px: foco Directorio {directory_focus:.2f}:1, Bitácora {audit_focus:.2f}:1; "
+          f"texto {directory_contrast:.2f}:1 y {audit_contrast:.2f}:1.")
+    page.keyboard.press("Enter")
+    expect_path(page, "/Audit")
+
+    menu = open_mobile_navigation(page)
+    expect(menu.get_by_role("link", name="Bitácora", exact=True)).to_have_attribute("aria-current", "page")
+    expect(menu.get_by_role("link", name="Directorio", exact=True)).not_to_have_attribute("aria-current", "page")
+    privacy = menu.get_by_role("link", name="Privacidad", exact=True)
+    for _ in range(3):
+        page.keyboard.press("Tab")
+    expect(privacy).to_be_focused()
+    page.keyboard.press("Enter")
+    expect_path(page, "/Privacy")
+
+    menu = open_mobile_navigation(page)
+    expect(menu.get_by_role("link", name="Privacidad", exact=True)).to_have_attribute("aria-current", "page")
+    account = menu.get_by_role("link", name=re.compile(r"^Cuenta\b"))
+    for _ in range(4):
+        page.keyboard.press("Tab")
+    expect(account).to_be_focused()
+    page.keyboard.press("Enter")
+    page.wait_for_url(lambda url: urlsplit(url).path.startswith("/Identity/Account/Manage"))
+
+    menu = open_mobile_navigation(page)
+    expect(menu.get_by_role("link", name=re.compile(r"^Cuenta\b"))).to_have_attribute("aria-current", "page")
+    logout = menu.get_by_role("button", name="Cerrar sesión", exact=True)
+    for _ in range(5):
+        page.keyboard.press("Tab")
+    expect(logout).to_be_focused()
+    page.keyboard.press("Enter")
+    expect_path(page, LOGIN)
+    page.goto(BASE_URL + "/Audit")
+    expect_path(page, LOGIN)
+    sign_in(page)
+    expect_path(page, "/Audit")
 
 
 def check_mobile(chromium):
@@ -163,7 +237,8 @@ def check_mobile(chromium):
         page.get_by_label("Correo", exact=True).fill(EMAIL)
         fill_password(page, PASSWORD)
         page.keyboard.press("Enter")
-        expect_path(page, "/")
+        expect_path(page, "/Contacts")
+        check_mobile_navigation(page)
 
 
 def check_desktop(chromium):
@@ -205,6 +280,14 @@ def check_desktop(chromium):
             retained_cookie = auth_cookie(context)
             assert retained_cookie and retained_cookie["expires"] == expires
 
+            page.goto(BASE_URL + "/Contacts/Create")
+            expect_path(page, "/Contacts/Create")
+            expect(page.get_by_role("link", name="Directorio", exact=True)).to_have_attribute("aria-current", "location")
+            for width in (576, 640, 768):
+                page.set_viewport_size({"width": width, "height": 900})
+                check_page_width(page)
+            page.set_viewport_size(options["viewport"])
+
             assert context.request.post(BASE_URL + LOGOUT).status == 400
             assert auth_cookie(context) is not None
             page.get_by_role("button", name="Cerrar sesión", exact=True).click()
@@ -218,7 +301,7 @@ def check_desktop(chromium):
                 query = urlencode({"ReturnUrl": target})
                 page.goto(f"{BASE_URL}{LOGIN}?{query}")
                 sign_in(page)
-                expect_path(page, "/")
+                expect_path(page, "/Contacts")
                 page.get_by_role("button", name="Cerrar sesión", exact=True).click()
                 expect_path(page, LOGIN)
 
@@ -227,4 +310,4 @@ if __name__ == "__main__":
     with sync_playwright() as playwright:
         check_mobile(playwright.chromium)
         check_desktop(playwright.chromium)
-    print("Acceso verificado: escritorio y 360 px, teclado, errores, retorno, persistencia, antifalsificación y cierre.")
+    print("Acceso y navegación verificados: escritorio y 360 px, teclado, errores, retorno, persistencia y cierre.")
