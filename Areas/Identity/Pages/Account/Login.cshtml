@@ -5,24 +5,65 @@
     ViewData["Title"] = "Iniciar sesión";
 }
 
-<div class="row" lang="es">
-    <div class="col-md-5">
-        <h1>@ViewData["Title"]</h1>
-        <form method="post">
-            <input type="hidden" asp-for="ReturnUrl" />
-            <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
-            <div class="mb-3">
-                <label asp-for="Input.Email" class="form-label"></label>
-                <input asp-for="Input.Email" class="form-control" autocomplete="username" />
-                <span asp-validation-for="Input.Email" class="text-danger"></span>
-            </div>
-            <div class="mb-3">
-                <label asp-for="Input.Password" class="form-label"></label>
-                <input asp-for="Input.Password" class="form-control" autocomplete="current-password" />
-                <span asp-validation-for="Input.Password" class="text-danger"></span>
-            </div>
-            <p>La sesión se mantiene en este navegador durante siete días. En un equipo compartido, cierra sesión al terminar.</p>
-            <button type="submit" class="btn btn-primary">Entrar</button>
-        </form>
+<section class="login-page" lang="es" aria-labelledby="login-title">
+    <header class="login-heading">
+        <h1 id="login-title">@ViewData["Title"]</h1>
+        <p>Accede al directorio de clientes y proveedores.</p>
+    </header>
+
+    <div class="login-columns">
+        <section class="login-panel" aria-label="Formulario de inicio de sesión">
+            <form method="post" class="login-form">
+                <input type="hidden" asp-for="ReturnUrl" />
+                <div asp-validation-summary="ModelOnly" class="login-validation-summary" role="alert"></div>
+
+                <div class="login-field">
+                    <label asp-for="Input.Email" class="login-label"></label>
+                    <input asp-for="Input.Email" class="login-input" autocomplete="username"
+                           aria-describedby="Input_Email-error" />
+                    <span id="Input_Email-error" asp-validation-for="Input.Email"
+                          class="login-field-error" aria-live="polite"></span>
+                </div>
+
+                <div class="login-field">
+                    <label asp-for="Input.Password" class="login-label"></label>
+                    <div class="login-password-control">
+                        <input asp-for="Input.Password" class="login-input" autocomplete="current-password"
+                               aria-describedby="Input_Password-error" />
+                        <button class="login-password-toggle" type="button" data-password-toggle
+                                aria-controls="Input_Password" hidden>
+                            Mostrar contraseña
+                        </button>
+                    </div>
+                    <span id="Input_Password-error" asp-validation-for="Input.Password"
+                          class="login-field-error" aria-live="polite"></span>
+                </div>
+
+                <p class="login-session-note">
+                    La sesión se mantiene en este navegador durante siete días.
+                    En un equipo compartido, cierra sesión al terminar.
+                </p>
+                <button type="submit" class="login-submit">Entrar</button>
+            </form>
+        </section>
+
+        <aside class="login-example" aria-labelledby="login-example-title">
+            <p class="login-example-label">Ficha ficticia de proveedor</p>
+            <h2 id="login-example-title">Taller Horizonte</h2>
+            <dl class="login-example-details">
+                <div>
+                    <dt>Teléfono de muestra</dt>
+                    <dd>+51 9XX XXX XXX</dd>
+                </div>
+                <div>
+                    <dt>Correo de muestra</dt>
+                    <dd>contacto@taller-horizonte.example</dd>
+                </div>
+            </dl>
+        </aside>
     </div>
-</div>
+</section>
+
+@section Scripts {
+    <script src="~/Areas/Identity/Pages/Account/Login.cshtml.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,201 @@
+.login-page {
+    --login-background: #F1F5F6;
+    --login-surface: #FFFFFF;
+    --login-ink: #142E38;
+    --login-accent: #075F58;
+    --login-muted: #50646C;
+    --login-warning: #8A5100;
+
+    max-width: 62rem;
+    margin: 0 auto;
+    padding: clamp(1.25rem, 3.5vw, 2.75rem) 0 3rem;
+    color: var(--login-ink);
+    font-family: "Instrument Sans", "Segoe UI", sans-serif;
+}
+
+.login-heading {
+    max-width: 42rem;
+    margin-bottom: clamp(1.5rem, 4vw, 2.25rem);
+}
+
+.login-heading h1 {
+    margin: 0 0 0.6rem;
+    color: var(--login-ink);
+    font-size: clamp(2rem, 5vw, 2.75rem);
+    font-weight: 680;
+    letter-spacing: -0.045em;
+    line-height: 1.1;
+}
+
+.login-heading p {
+    max-width: 50ch;
+    margin: 0;
+    color: var(--login-muted);
+    font-size: 1.05rem;
+}
+
+.login-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(15rem, 0.85fr);
+    align-items: start;
+    gap: clamp(1rem, 3vw, 2rem);
+}
+
+.login-panel {
+    min-width: 0;
+    padding: clamp(1.1rem, 3vw, 2rem);
+    border: 1px solid #D6DFDC;
+    background: var(--login-surface);
+}
+
+.login-panel ::deep .login-form {
+    display: grid;
+    gap: 1.2rem;
+}
+
+.login-panel ::deep .login-form .validation-summary-errors {
+    margin: 0;
+    border-left-color: #A32626;
+    color: #641515;
+}
+
+.login-field {
+    display: grid;
+    min-width: 0;
+    gap: 0.4rem;
+}
+
+.login-field ::deep .login-label {
+    color: var(--login-ink);
+    font-size: 0.96rem;
+    font-weight: 650;
+}
+
+.login-field ::deep .login-input {
+    width: 100%;
+    min-width: 0;
+    min-height: 2.9rem;
+    border: 1px solid #6D8084;
+    border-radius: 0.2rem;
+    padding: 0.65rem 0.75rem;
+    background: var(--login-surface);
+    color: var(--login-ink);
+    font: inherit;
+}
+
+.login-password-control {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: stretch;
+    gap: 0.55rem;
+}
+
+.login-password-toggle {
+    min-height: 2.9rem;
+    border: 1px solid #A9B7BA;
+    border-radius: 0.2rem;
+    padding: 0.55rem 0.7rem;
+    background: var(--login-surface);
+    color: var(--login-accent);
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+.login-password-toggle:hover {
+    border-color: var(--login-accent);
+    background: #F1F5F6;
+}
+
+.login-field ::deep .login-field-error {
+    color: #8F2020;
+    font-size: 0.9rem;
+}
+
+.login-field ::deep .login-field-error:empty {
+    display: none;
+}
+
+.login-session-note {
+    margin: 0;
+    color: var(--login-muted);
+    font-size: 0.93rem;
+}
+
+.login-submit {
+    justify-self: start;
+    min-height: 2.9rem;
+    border: 1px solid var(--login-accent);
+    border-radius: 0.2rem;
+    padding: 0.65rem 1.25rem;
+    background: var(--login-accent);
+    color: #FFFFFF;
+    font: inherit;
+    font-weight: 680;
+    cursor: pointer;
+}
+
+.login-submit:hover {
+    border-color: #064A45;
+    background: #064A45;
+}
+
+.login-example {
+    min-width: 0;
+    border-top: 1px solid #D6DFDC;
+    border-right: 1px solid #D6DFDC;
+    border-bottom: 1px solid #D6DFDC;
+    border-left: 0.35rem solid var(--login-accent);
+    padding: clamp(1.15rem, 2.5vw, 1.7rem);
+    background: var(--login-background);
+}
+
+.login-example-label {
+    margin: 0 0 0.35rem;
+    color: var(--login-muted);
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.login-example h2 {
+    margin: 0 0 1.4rem;
+    color: var(--login-ink);
+    font-size: clamp(1.35rem, 2.5vw, 1.7rem);
+    font-weight: 680;
+    letter-spacing: -0.025em;
+}
+
+.login-example-details {
+    display: grid;
+    gap: 1rem;
+    margin: 0;
+}
+
+.login-example-details dt {
+    margin-bottom: 0.2rem;
+    color: var(--login-muted);
+    font-size: 0.85rem;
+    font-weight: 650;
+}
+
+.login-example-details dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+    color: var(--login-ink);
+}
+
+@media (max-width: 700px) {
+    .login-page {
+        padding-top: 1rem;
+    }
+
+    .login-columns {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .login-example {
+        border-top: 0;
+        border-left-width: 0.35rem;
+    }
+}
