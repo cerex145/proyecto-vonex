@@ -498,6 +498,22 @@ main.container {
   overflow-wrap: anywhere;
 }
 
+.audit-action {
+  font-weight: 650;
+}
+
+.audit-action--create {
+  color: var(--accent);
+}
+
+.audit-action--edit {
+  color: var(--ink);
+}
+
+.audit-action--delete {
+  color: var(--danger);
+}
+
 .audit-privacy-note {
   margin-bottom: 0.75rem;
 }
@@ -623,6 +639,42 @@ main.container {
   text-align: center;
 }
 
+.contact-record-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  margin-bottom: 1.5rem;
+}
+
+.contact-record-identity {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 1rem;
+}
+
+.contact-record-title {
+  min-width: 0;
+}
+
+.contact-record-title .back-link {
+  margin-bottom: 0.2rem;
+}
+
+.contact-record-title h1 {
+  margin: 0.35rem 0 0.25rem;
+  overflow-wrap: anywhere;
+  font-size: clamp(1.8rem, 4vw, 2.45rem);
+  font-weight: 680;
+  letter-spacing: -0.04em;
+  line-height: 1.12;
+}
+
+.contact-record-actions {
+  flex: 0 0 auto;
+}
+
 .section-heading {
   align-items: center;
   margin-bottom: 0.8rem;
@@ -691,6 +743,21 @@ main.container {
 .confirmation-summary dd {
   margin: 0;
   overflow-wrap: anywhere;
+}
+
+.contact-information h2 {
+  margin: 0 0 0.7rem;
+  font-size: 1.15rem;
+  font-weight: 670;
+}
+
+.contact-category {
+  display: inline-flex;
+  border-left: 3px solid var(--accent);
+  padding: 0.15rem 0.5rem;
+  background: #e9efed;
+  font-size: 0.9rem;
+  font-weight: 620;
 }
 
 .contact-details .detail-methods {
@@ -781,6 +848,21 @@ main.container {
     align-items: stretch;
     gap: 0.9rem;
     margin-bottom: 1.25rem;
+  }
+
+  .contact-record-heading {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 0.9rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .contact-record-identity {
+    align-items: flex-start;
+  }
+
+  .contact-record-actions {
+    align-self: flex-start;
   }
 
   .page-heading > .button-primary,

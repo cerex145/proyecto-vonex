@@ -42,23 +42,25 @@
                     {
                         <tr>
                             <th scope="row" data-label="Fecha y hora (UTC)">
-                                @entry.OccurredAtUtc.ToString("dd/MM/yyyy HH:mm:ss 'UTC'", CultureInfo.InvariantCulture)
+                                <time datetime="@(DateTime.SpecifyKind(entry.OccurredAtUtc, DateTimeKind.Utc).ToString("O", CultureInfo.InvariantCulture))">
+                                    @entry.OccurredAtUtc.ToString("dd/MM/yyyy HH:mm:ss 'UTC'", CultureInfo.InvariantCulture)
+                                </time>
                             </th>
                             <td data-label="Operador (ID)" class="audit-actor-id">@entry.ActorUserId</td>
                             <td data-label="Acción">
                                 @switch (entry.Action)
                                 {
                                     case "Create":
-                                        <span>Alta</span>
+                                        <span class="audit-action audit-action--create">Alta</span>
                                         break;
                                     case "Edit":
-                                        <span>Edición</span>
+                                        <span class="audit-action audit-action--edit">Edición</span>
                                         break;
                                     case "Delete":
-                                        <span>Baja</span>
+                                        <span class="audit-action audit-action--delete">Baja</span>
                                         break;
                                     default:
-                                        <span>@entry.Action</span>
+                                        <span class="audit-action">@entry.Action</span>
                                         break;
                                 }
                             </td>

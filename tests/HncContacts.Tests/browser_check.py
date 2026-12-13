@@ -189,6 +189,12 @@ with sync_playwright() as playwright:
     page.get_by_label("Tipo de contacto").select_option("Both")
     page.locator("#phone-items input").nth(0).fill("+51900000001")
     page.locator("#email-items input").nth(0).fill("UNO@example.test")
+    other_phone = "900000009"
+    other_email = "solo-otra-ficha@example.test"
+    page.get_by_role("button", name="Agregar teléfono").click()
+    page.locator("#phone-items input").nth(1).fill(other_phone)
+    page.get_by_role("button", name="Agregar correo").click()
+    page.locator("#email-items input").nth(1).fill(other_email)
     page.locator('input[type="file"]').set_input_files(
         {"name": "foto.png", "mimeType": "image/png", "buffer": photo_two}
     )
@@ -208,7 +214,15 @@ with sync_playwright() as playwright:
     page.wait_for_load_state("networkidle")
     warning = page.locator(".shared-media-warning")
     assert warning.is_visible()
-    assert "Prueba Coincidencia" not in warning.inner_text()
+    detail = page.locator("main")
+    for phone in (phone_one, phone_three):
+        assert detail.get_by_role("link", name=phone, exact=True).get_attribute("href") == f"tel:{phone}"
+    for email in (email_one, email_three):
+        assert detail.get_by_role("link", name=email, exact=True).get_attribute("href") == f"mailto:{email}"
+    detail_html = detail.inner_html()
+    for other_value in ("Prueba Coincidencia", test_dni_two, other_phone, other_email):
+        assert other_value not in detail_html
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
 
     page.goto(f"{base_url}/Contacts/Edit/{contact_id}")
     page.wait_for_load_state("networkidle")
@@ -284,6 +298,7 @@ with sync_playwright() as playwright:
     page.get_by_role("button", name="Eliminar contacto").click()
     page.wait_for_load_state("networkidle")
     assert page.url.endswith("/Contacts")
+    assert context.request.get(f"{base_url}/Contacts/Details/{other_contact_id}").status == 404
     page.goto(f"{base_url}/Audit")
     page.wait_for_load_state("networkidle")
     audit_rows = page.locator(".directory-table tbody tr")
@@ -295,7 +310,7 @@ with sync_playwright() as playwright:
     assert test_dni_two not in audit_text
     assert "+51900000001" not in audit_text
     assert "UNO@example.test" not in audit_text
-    page.set_viewport_size({"width": 390, "height": 844})
+    page.set_viewport_size({"width": 360, "height": 800})
     page.reload()
     page.wait_for_load_state("networkidle")
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
@@ -313,12 +328,54 @@ with sync_playwright() as playwright:
     assert context.request.post(f"{base_url}/Contacts/Delete/{contact_id}", data={}).status == 400
     assert context.request.get(f"{base_url}/Contacts/Details/{contact_id}").status == 200
 
+    # Add enough successful edits to cross the 50-row audit page boundary.
+    edit_url = f"{base_url}/Contacts/Edit/{contact_id}"
+    delete_form = page.locator(".confirmation-page form")
+    token = delete_form.locator('input[name="__RequestVerificationToken"]').get_attribute("value")
+    edit_form = {
+        "__RequestVerificationToken": token,
+        "Input.FirstNames": "Prueba",
+        "Input.LastNames": "Directorio",
+        "Input.Dni": test_dni,
+        "Input.Category": "Both",
+        "Input.Phones[0]": phone_one,
+        "Input.Phones[1]": phone_edit,
+        "Input.Emails[0]": email_one,
+        "Input.Emails[1]": email_edit,
+    }
+    for _ in range(45):
+        response = context.request.post(edit_url, form=edit_form, max_redirects=0)
+        assert response.status == 302
+        assert response.headers["location"] == f"/Contacts/Details/{contact_id}"
+        response.dispose()
+
     page.get_by_role("button", name="Eliminar contacto").click()
     page.wait_for_load_state("networkidle")
     assert page.url.endswith("/Contacts")
     assert page.get_by_role("status").get_by_text("Contacto eliminado.").is_visible()
     assert context.request.get(f"{base_url}/Contacts/Details/{contact_id}").status == 404
     assert context.request.get(photo_url).status == 404
+
+    page.goto(f"{base_url}/Audit", wait_until="networkidle")
+    assert audit_rows.count() == 50
+    latest = audit_rows.first
+    assert latest.locator("td[data-label='Acción']").inner_text() == "Baja"
+    assert latest.locator("td[data-label='Referencia de ficha']").inner_text() == f"Ficha #{contact_id}"
+    assert latest.locator("time").get_attribute("datetime").endswith("Z")
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    next_page = page.get_by_role("link", name="Siguiente", exact=True)
+    next_page.focus()
+    next_page.press("Enter")
+    page.wait_for_url(f"{base_url}/Audit?p=2")
+    assert audit_rows.count() == 1
+    assert audit_rows.first.locator("td[data-label='Acción']").inner_text() == "Alta"
+    assert audit_rows.first.locator("td[data-label='Referencia de ficha']").inner_text() == f"Ficha #{contact_id}"
+    assert page.get_by_role("link", name="Siguiente", exact=True).count() == 0
+    previous_page = page.get_by_role("link", name="Anterior", exact=True)
+    previous_page.focus()
+    previous_page.press("Enter")
+    page.wait_for_url(f"{base_url}/Audit?p=1")
+    assert audit_rows.count() == 50
 
     assert not page_errors, "Browser raised JavaScript page errors."
     print("Browser checks passed: auth redirects, protected photo/audit routes, privacy-safe shared-media notice, audit ordering and deleted-contact history, HTTP routes, anti-forgery, CRUD, media reindexing, photo flows, validation, search/filter, mobile layout.")
