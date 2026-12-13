@@ -81,10 +81,77 @@ public sealed class ContactPageTests : IAsyncLifetime
         var noMatch = WithRequest(new IndexModel(db) { Q = "01234568", Category = ContactCategory.Provider });
         await noMatch.OnGetAsync();
         Assert.Empty(noMatch.Contacts);
+        Assert.Equal(0, noMatch.TotalContacts);
+        Assert.Equal(1, noMatch.TotalPages);
+        Assert.Equal(1, noMatch.CurrentPage);
         var unfiltered = WithRequest(new IndexModel(db));
         await unfiltered.OnGetAsync();
         Assert.Equal(3, unfiltered.Contacts.Count);
         Assert.False(unfiltered.HasFilters);
+    }
+
+    [Fact]
+    public async Task ListPaginatesFilteredResultsInStableOrderAndClampsPage()
+    {
+        await using var db = OpenContext();
+        var matches = Enumerable.Range(1, 25).Select(index => new Contact
+        {
+            Dni = $"1000{index:D4}",
+            FirstNames = "Contacto de prueba",
+            LastNames = index is >= 19 and <= 21
+                ? "Paginacion 19"
+                : $"Paginacion {index:D2}",
+            Category = ContactCategory.Client,
+            Phones = [new ContactPhone { Number = "900000001", NormalizedNumber = "+51900000001" }],
+            Emails = [new ContactEmail
+            {
+                Address = $"contacto-{index}@example.test",
+                NormalizedAddress = $"contacto-{index}@example.test"
+            }]
+        }).ToList();
+        db.Contacts.AddRange(matches);
+        db.Contacts.AddRange(Enumerable.Range(1, 3).Select(index => new Contact
+        {
+            Dni = $"2000{index:D4}",
+            FirstNames = "Proveedor",
+            LastNames = $"Ajeno {index:D2}",
+            Category = ContactCategory.Provider
+        }));
+        await db.SaveChangesAsync();
+
+        var secondPage = WithRequest(new IndexModel(db)
+        {
+            Q = "Contacto de prueba",
+            Category = ContactCategory.Client
+        });
+        await secondPage.OnGetAsync(2);
+
+        Assert.Equal(25, secondPage.TotalContacts);
+        Assert.Equal(2, secondPage.TotalPages);
+        Assert.Equal(2, secondPage.CurrentPage);
+        Assert.Equal(21, secondPage.FirstResult);
+        Assert.Equal(25, secondPage.LastResult);
+        Assert.Equal(matches.Skip(IndexModel.PageSize).Select(contact => contact.Id),
+            secondPage.Contacts.Select(contact => contact.Id));
+        Assert.All(secondPage.Contacts, contact => Assert.Equal(ContactCategory.Client, contact.Category));
+
+        var outOfRange = WithRequest(new IndexModel(db)
+        {
+            Q = "Contacto de prueba",
+            Category = ContactCategory.Client
+        });
+        await outOfRange.OnGetAsync(int.MaxValue);
+        Assert.Equal(2, outOfRange.CurrentPage);
+        Assert.Equal(5, outOfRange.Contacts.Count);
+
+        var firstPage = WithRequest(new IndexModel(db)
+        {
+            Q = "Contacto de prueba",
+            Category = ContactCategory.Client
+        });
+        await firstPage.OnGetAsync(0);
+        Assert.Equal(1, firstPage.CurrentPage);
+        Assert.Equal(IndexModel.PageSize, firstPage.Contacts.Count);
     }
 
     [Fact]

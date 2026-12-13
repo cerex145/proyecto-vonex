@@ -13,6 +13,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 from time import sleep
 from urllib.error import URLError
+from urllib.parse import parse_qs, urlsplit
 from urllib.request import urlopen
 
 from playwright.sync_api import Error, expect, sync_playwright
@@ -79,6 +80,24 @@ def demo_inventory(database):
     return contacts, phones, emails, photos
 
 
+def add_pagination_fixtures(database):
+    for index in range(1, 26):
+        cursor = database.execute(
+            "INSERT INTO Contacts (Dni, FirstNames, LastNames, Category) VALUES (?, ?, ?, ?)",
+            (f"1000{index:04}", "Contacto de prueba", f"Paginacion {index:02}", 1),
+        )
+        contact_id = cursor.lastrowid
+        database.execute(
+            "INSERT INTO ContactPhones (ContactId, Number, NormalizedNumber) VALUES (?, ?, ?)",
+            (contact_id, "912345678", "+51912345678"),
+        )
+        email = f"contacto-{index}@example.test"
+        database.execute(
+            "INSERT INTO ContactEmails (ContactId, Address, NormalizedAddress) VALUES (?, ?, ?)",
+            (contact_id, email, email),
+        )
+
+
 def check_browser(password):
     with sync_playwright() as playwright, playwright.chromium.launch(headless=True) as browser:
         page = browser.new_page(ignore_https_errors=True)
@@ -94,8 +113,62 @@ def check_browser(password):
         assert any(cookie["name"] == "__Host-HncContacts-Demo" for cookie in page.context.cookies())
         assert not any(cookie["name"] == "__Host-HncContacts" for cookie in page.context.cookies())
         expect(page.locator("tbody tr")).to_have_count(20)
+        expect(page.locator(".directory-result-summary")).to_contain_text("Mostrando 1–20 de 45 fichas")
+        assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
+        page.locator("tbody tr").filter(has_text="Taller Horizonte").get_by_role(
+            "link", name="Editar", exact=True
+        ).click()
+        expect(page.get_by_role("heading", name="Editar contacto", exact=True)).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
+        page.goto(BASE_URL + "/Contacts", wait_until="networkidle")
+        expect(page.locator("tbody tr")).to_have_count(20)
+
+        page.get_by_label("Buscar contactos", exact=True).fill("00000001")
+        page.get_by_role("button", name="Buscar", exact=True).click()
+        row = page.locator("tbody tr")
+        expect(row).to_have_count(1)
+        expect(row).to_contain_text("Taller Horizonte")
+        page.get_by_role("link", name="Limpiar filtros", exact=True).click()
+        expect(page.locator("tbody tr")).to_have_count(20)
+
+        page.get_by_label("Buscar contactos", exact=True).fill("Taller Horizonte")
+        page.get_by_role("button", name="Buscar", exact=True).click()
+        expect(page.locator("tbody tr")).to_have_count(1)
+        page.get_by_label("Buscar contactos", exact=True).fill("Contacto inexistente")
+        page.get_by_role("button", name="Buscar", exact=True).click()
+        expect(page.get_by_role("heading", name="No hay coincidencias")).to_be_visible()
+        page.get_by_role("link", name="Limpiar filtros", exact=True).click()
+        expect(page.locator("tbody tr")).to_have_count(20)
+
+        page.get_by_label("Buscar contactos", exact=True).fill("Contacto de prueba")
+        page.get_by_label("Tipo de contacto", exact=True).select_option(label="Cliente")
+        page.get_by_role("button", name="Buscar", exact=True).click()
+        expect(page.locator(".directory-result-summary")).to_contain_text("Mostrando 1–20 de 25 fichas")
+        page.get_by_role("link", name="Siguiente", exact=True).click()
+        query = parse_qs(urlsplit(page.url).query)
+        assert query == {"p": ["2"], "q": ["Contacto de prueba"], "category": ["Client"]}
+        expect(page.locator("tbody tr")).to_have_count(5)
+        expect(page.locator(".directory-pagination-status")).to_contain_text("Página 2 de 2")
+
+        page.set_viewport_size({"width": 360, "height": 800})
+        assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
+        page.locator("tbody tr").first.get_by_role("link", name="Editar", exact=True).click()
+        expect(page.get_by_role("heading", name="Editar contacto", exact=True)).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
+        page.goto(
+            BASE_URL + "/Contacts?p=2&q=Contacto%20de%20prueba&category=Client",
+            wait_until="networkidle",
+        )
+        page.get_by_label("Buscar contactos", exact=True).fill("Contacto de prueba Paginacion 01")
+        page.get_by_role("button", name="Buscar", exact=True).click()
+        query = parse_qs(urlsplit(page.url).query)
+        assert "p" not in query
+        assert query == {"q": ["Contacto de prueba Paginacion 01"], "category": ["Client"]}
+        expect(page.locator("tbody tr")).to_have_count(1)
+        assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
 
         for name in ("Taller Horizonte", "Estudio Brújula"):
+            page.set_viewport_size({"width": 1365, "height": 900})
             page.goto(BASE_URL + "/Contacts", wait_until="networkidle")
             row = page.locator("tbody tr").filter(has_text=name)
             row.get_by_role("link", name="Ver", exact=True).click()
@@ -149,6 +222,7 @@ def main():
         run_cli("seed-demo", env=env)
         with connect(demo) as db:
             assert demo_inventory(db) == original
+            add_pagination_fixtures(db)
 
         password = "D9!" + token_urlsafe(24)
         run_cli("demo", "provision-user", EMAIL, env=env, password=password)
@@ -176,12 +250,13 @@ def main():
             db.execute("DELETE FROM Contacts WHERE Dni = '00000020'")
         run_cli("seed-demo", env=env)
         with connect(demo) as db:
-            assert db.execute("SELECT COUNT(*) FROM Contacts").fetchone() == (19,)
+            assert db.execute("SELECT COUNT(*) FROM Contacts").fetchone() == (44,)
+            assert db.execute("SELECT COUNT(*) FROM Contacts WHERE FirstNames = 'Contacto de prueba'").fetchone() == (25,)
             assert db.execute("SELECT LastNames FROM Contacts WHERE Dni = '00000001'").fetchone() == ("Cambio local",)
             assert db.execute("SELECT COUNT(*) FROM AspNetUsers").fetchone() == (1,)
 
         assert hashlib.sha256(regular.read_bytes()).digest() == regular_hash
-    print("Demo verificada: 20 fichas, medios, fotos, coincidencias, aislamiento, idempotencia y acceso Chromium.")
+    print("Demo verificada: 20 fichas, 25 fixtures temporales de paginación, búsqueda, filtros, edición móvil, aislamiento e idempotencia.")
 
 
 if __name__ == "__main__":
