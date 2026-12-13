@@ -1,11 +1,5 @@
 html {
-  font-size: 14px;
-}
-
-@media (min-width: 768px) {
-  html {
-    font-size: 16px;
-  }
+  font-size: 100%;
 }
 
 .btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
@@ -824,6 +818,19 @@ main.container {
 @media (max-width: 767.98px) {
   .app-navigation {
     margin-bottom: 1.2rem;
+  }
+
+  .app-navigation .navbar-toggler,
+  .button-text,
+  .back-link,
+  .detail-methods a {
+    min-height: 2.75rem;
+  }
+
+  .back-link,
+  .detail-methods a {
+    display: inline-flex;
+    align-items: center;
   }
 
   main.container {

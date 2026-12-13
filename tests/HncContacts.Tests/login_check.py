@@ -227,9 +227,41 @@ def check_mobile_navigation(page):
     expect_path(page, "/Audit")
 
 
+def check_mobile_accessibility(page):
+    page.emulate_media(reduced_motion="reduce")
+    page.goto(BASE_URL + "/Contacts", wait_until="networkidle")
+    assert page.evaluate('matchMedia("(prefers-reduced-motion: reduce)").matches')
+
+    skip_link = page.get_by_role("link", name="Saltar al contenido", exact=True)
+    page.keyboard.press("Tab")
+    check_visible_focus(skip_link, "Foco de Saltar al contenido")
+    page.keyboard.press("Enter")
+    main = page.get_by_role("main")
+    expect(main).to_be_focused()
+    page.keyboard.press("Tab")
+    create_link = main.locator("header").get_by_role("link", name="Agregar contacto", exact=True)
+    expect(create_link).to_be_focused()
+
+    toggle = page.get_by_role("button", name="Abrir navegación", exact=True)
+    longest_animation = toggle.evaluate("""button => {
+        const menu = document.getElementById(button.getAttribute("aria-controls"));
+        button.click();
+        const durations = menu.getAnimations({ subtree: true })
+            .map(animation => animation.effect.getComputedTiming().endTime);
+        return Math.max(0, ...durations);
+    }""")
+    expect(toggle).to_have_attribute("aria-expanded", "true")
+    expect(page.get_by_role("link", name="Directorio", exact=True)).to_be_visible()
+    assert longest_animation <= 1, f"El menú animó durante {longest_animation} ms con movimiento reducido."
+    check_page_width(page)
+    print(f"Salto al contenido y movimiento reducido a 360 px verificados ({longest_animation:g} ms).")
+
+
 def check_mobile(chromium):
     with chromium.launch(headless=True) as browser:
         page = browser.new_page(ignore_https_errors=True, viewport={"width": 360, "height": 780})
+        page_errors = []
+        page.on("pageerror", lambda error: page_errors.append(str(error)))
         page.goto(BASE_URL + LOGIN, wait_until="networkidle")
         expect(page.get_by_role("heading", name="Iniciar sesión", exact=True)).to_be_visible()
         check_layout(page, mobile=True)
@@ -239,6 +271,8 @@ def check_mobile(chromium):
         page.keyboard.press("Enter")
         expect_path(page, "/Contacts")
         check_mobile_navigation(page)
+        check_mobile_accessibility(page)
+        assert not page_errors, f"Errores de JavaScript en acceso y navegación móvil: {page_errors}"
 
 
 def check_desktop(chromium):
